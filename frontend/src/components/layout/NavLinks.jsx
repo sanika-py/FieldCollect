@@ -18,7 +18,7 @@ export const NavLinks = ({ items }) => (
   </nav>
 );
 
-export const MobileMenu = ({ id, items, roleLabel }) => (
+export const MobileMenu = ({ id, items, roleLabel, children }) => (
   <div
     id={id}
     data-testid={SHELL.mobileMenu}
@@ -42,5 +42,6 @@ export const MobileMenu = ({ id, items, roleLabel }) => (
       ))}
     </nav>
     <p className="px-5 pb-2 pt-1 text-label text-white opacity-75">Signed in as {roleLabel}</p>
+    {children}
   </div>
 );

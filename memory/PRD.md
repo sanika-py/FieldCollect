@@ -36,3 +36,4 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 - `POST /api/v1/auth/demo-access {role}` signs in as seeded synthetic Org A user (same fc_session JWT, audit event DEMO_ACCESS). `GET` returns {enabled}. 404 when disabled.
 - Original `/api/v1/auth/login` untouched. To restore production login: set DEMO_ACCESS=false in backend env.
 - Backlog/risk: DEMO_ACCESS=true deploys with the app — turn off before any real-data use. Seed reset (admin, demo data only) still available to demo Admin.
+- 2026-12-06: Switch role (demo only, hidden unless demo-access enabled): header icon button (sm+) opens dropdown Admin/Manager/Agent with current role ticked; mobile menu shows a 3-pill "Switch role" row. Uses POST /auth/demo-access, clears cached queries, navigates to role home. Role chip hidden while demo access on (space); Sign out is icon-only between 1024–1279px. Self-tested via screenshots (all 3 roles, 390–1600px, sign out -> role picker).

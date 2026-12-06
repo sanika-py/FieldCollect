@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { SHELL } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
+import { useDemoAccess } from "@/hooks/useDemoAccess";
 import { PillButton } from "@/components/common/PillButton";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 import { MobileMenu, NavLinks } from "@/components/layout/NavLinks";
+import { SwitchRoleMenu } from "@/components/layout/SwitchRoleMenu";
 import { ROLE_LABELS, homePathFor, navFor } from "@/utils/navigation";
 
 const MENU_ID = "mobile-navigation";
 
 export const AppHeader = () => {
   const { user, logout } = useAuth();
+  const { data: demo } = useDemoAccess();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -41,7 +44,7 @@ export const AppHeader = () => {
             <NavLinks items={items} />
             {user && (
               <div className="flex items-center gap-2">
-                <span data-testid={SHELL.roleChip} className="hidden h-8 items-center whitespace-nowrap rounded-pill bg-surface-soft px-3 text-label font-medium text-ink xl:inline-flex">
+                <span data-testid={SHELL.roleChip} className={`hidden h-8 items-center whitespace-nowrap rounded-pill bg-surface-soft px-3 text-label font-medium text-ink ${demo?.enabled ? "" : "xl:inline-flex"}`}>
                   {ROLE_LABELS[user.role]}
                 </span>
                 <PillButton
@@ -55,13 +58,15 @@ export const AppHeader = () => {
                 >
                   {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
                 </PillButton>
-                <PillButton variant="outline" data-testid={SHELL.signOut} onClick={handleSignOut}>
-                  Sign out
+                <SwitchRoleMenu />
+                <PillButton variant="outline" className="px-3.5 sm:px-6 lg:px-3.5 xl:px-6" aria-label="Sign out" data-testid={SHELL.signOut} onClick={handleSignOut}>
+                  <LogOut size={16} aria-hidden="true" className="hidden lg:block xl:hidden" />
+                  <span className="lg:hidden xl:inline">Sign out</span>
                 </PillButton>
               </div>
             )}
           </div>
-          {user && open && <MobileMenu id={MENU_ID} items={items} roleLabel={ROLE_LABELS[user.role]} />}
+          {user && open && <MobileMenu id={MENU_ID} items={items} roleLabel={ROLE_LABELS[user.role]}><SwitchRoleMenu variant="row" /></MobileMenu>}
         </div>
       </div>
       <DemoBanner />
