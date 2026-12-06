@@ -33,11 +33,11 @@ class TenantRepo:
         await self.db[collection].insert_one(dict(stored))
         return stored
 
-    async def find_one(self, collection: str, flt: Optional[dict] = None) -> Optional[dict]:
-        return await self.db[collection].find_one(self._scope(flt), {"_id": 0})
+    async def find_one(self, collection: str, flt: Optional[dict] = None, projection: Optional[dict] = None) -> Optional[dict]:
+        return await self.db[collection].find_one(self._scope(flt), projection or {"_id": 0})
 
-    async def find(self, collection: str, flt: Optional[dict] = None, sort: Optional[list] = None, skip: int = 0, limit: int = 100) -> list[dict]:
-        cursor = self.db[collection].find(self._scope(flt), {"_id": 0})
+    async def find(self, collection: str, flt: Optional[dict] = None, sort: Optional[list] = None, skip: int = 0, limit: int = 100, projection: Optional[dict] = None) -> list[dict]:
+        cursor = self.db[collection].find(self._scope(flt), projection or {"_id": 0})
         if sort:
             cursor = cursor.sort(sort)
         return await cursor.skip(skip).limit(limit).to_list(limit)

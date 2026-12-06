@@ -1,29 +1,48 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { ROLES } from "@/utils/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { api } from "@/services/api";
 
-const STORAGE_KEY = "fieldcollect.preview-role";
 const AuthContext = createContext(null);
 
-const readStoredRole = () => {
-  const stored = window.sessionStorage.getItem(STORAGE_KEY);
-  return Object.values(ROLES).includes(stored) ? stored : null;
-};
-
-// Step 2 shell preview only: no real sign-in exists yet (Step 4 replaces this provider).
 export const AuthProvider = ({ children }) => {
-  const [role, setRole] = useState(readStoredRole);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const signInPreview = useCallback((nextRole) => {
-    window.sessionStorage.setItem(STORAGE_KEY, nextRole);
-    setRole(nextRole);
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/v1/auth/me")
+      .then((response) => active && setUser(response.data.user))
+      .catch(() => active && setUser(null))
+      .finally(() => active && setLoading(false));
+    const interceptor = api.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        const url = error.config?.url || "";
+        if (error.response?.status === 401 && !url.includes("/auth/")) setUser(null);
+        return Promise.reject(error);
+      },
+    );
+    return () => {
+      active = false;
+      api.interceptors.response.eject(interceptor);
+    };
   }, []);
 
-  const signOut = useCallback(() => {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-    setRole(null);
+  const login = useCallback(async (email, password) => {
+    const { data } = await api.post("/v1/auth/login", { email, password });
+    setUser(data.user);
+    return data.user;
   }, []);
 
-  const value = useMemo(() => ({ user: role ? { role } : null, signInPreview, signOut }), [role, signInPreview, signOut]);
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/v1/auth/logout");
+    } finally {
+      setUser(null);
+    }
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

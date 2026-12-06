@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { PillButton } from "@/components/common/PillButton";
-import { PREVIEW } from "@/constants/testIds";
+import { SessionLoading } from "@/components/layout/RoleGuard";
+import { LOGIN, PREVIEW } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
 import { useHealth } from "@/hooks/useHealth";
-import { ROLES, ROLE_LABELS, homePathFor } from "@/utils/navigation";
+import { homePathFor } from "@/utils/navigation";
+
+const FIELD = "h-control w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-mute";
 
 const HealthLine = () => {
   const { data, isLoading, isError } = useHealth();
@@ -17,14 +22,45 @@ const HealthLine = () => {
   );
 };
 
+const validate = ({ email, password }) => {
+  const errors = {};
+  if (!/^[^\s@]+@[^\s@]+$/.test(email.trim())) errors.email = "Enter your work email address.";
+  if (!password) errors.password = "Enter your password.";
+  return errors;
+};
+
+const messageFor = (error) => {
+  if (!error.response) return "Cannot reach the server. Check your connection and try again.";
+  return error.response.data?.error?.message || "Sign-in failed. Please try again.";
+};
+
 export default function Login() {
-  const { user, signInPreview } = useAuth();
+  const { user, loading, login } = useAuth();
   const navigate = useNavigate();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  if (loading) return <SessionLoading />;
   if (user) return <Navigate to={homePathFor(user.role)} replace />;
 
-  const preview = (role) => {
-    signInPreview(role);
-    navigate(homePathFor(role));
+  const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    setServerError("");
+    if (Object.keys(found).length) return;
+    setSubmitting(true);
+    try {
+      const signedIn = await login(form.email.trim(), form.password);
+      navigate(homePathFor(signedIn.role), { replace: true });
+    } catch (error) {
+      setServerError(messageFor(error));
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -35,23 +71,30 @@ export default function Login() {
       <p className="max-w-xl text-body text-mute">
         FieldCollect checks every payment against the lender's own records before anyone is asked to contact a borrower.
       </p>
-      <div className="w-full max-w-xl space-y-4 rounded-card border bg-white p-6 text-left sm:p-8">
-        <h2 className="text-h3 text-ink">Shell preview</h2>
-        <p className="text-small text-mute">
-          Real sign-in is added in Step 4. These buttons only switch which navigation you see; no data is accessed.
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <PillButton data-testid={PREVIEW.asRole(ROLES.MANAGER)} onClick={() => preview(ROLES.MANAGER)}>
-            {ROLE_LABELS.MANAGER}
-          </PillButton>
-          <PillButton variant="secondary" data-testid={PREVIEW.asRole(ROLES.AGENT)} onClick={() => preview(ROLES.AGENT)}>
-            {ROLE_LABELS.AGENT}
-          </PillButton>
-          <PillButton variant="secondary" data-testid={PREVIEW.asRole(ROLES.ADMIN)} onClick={() => preview(ROLES.ADMIN)}>
-            {ROLE_LABELS.ADMIN}
-          </PillButton>
+      <form data-testid={LOGIN.form} onSubmit={submit} noValidate className="w-full max-w-md space-y-5 rounded-card border bg-white p-6 text-left shadow-card sm:p-8">
+        <h2 className="text-h3 text-ink">Sign in</h2>
+        <div className="space-y-2">
+          <label htmlFor="login-email" className="text-small font-medium text-ink">Email</label>
+          <input id="login-email" data-testid={LOGIN.emailInput} type="email" autoComplete="username" value={form.email} onChange={update("email")} aria-invalid={!!errors.email} aria-describedby="login-email-error" className={FIELD} placeholder="name@company.com" />
+          {errors.email && <p id="login-email-error" data-testid={LOGIN.emailError} className="text-small text-ink">{errors.email}</p>}
         </div>
-      </div>
+        <div className="space-y-2">
+          <label htmlFor="login-password" className="text-small font-medium text-ink">Password</label>
+          <input id="login-password" data-testid={LOGIN.passwordInput} type="password" autoComplete="current-password" value={form.password} onChange={update("password")} aria-invalid={!!errors.password} aria-describedby="login-password-error" className={FIELD} />
+          {errors.password && <p id="login-password-error" data-testid={LOGIN.passwordError} className="text-small text-ink">{errors.password}</p>}
+        </div>
+        {serverError && (
+          <p data-testid={LOGIN.formError} role="alert" className="rounded-control bg-ink px-4 py-3 text-small text-white">
+            {serverError}
+          </p>
+        )}
+        <PillButton type="submit" className="w-full" disabled={submitting} data-testid={LOGIN.submitButton}>
+          {submitting ? <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Signing in…</> : "Sign in"}
+        </PillButton>
+        <p data-testid={LOGIN.demoAccounts} className="text-label text-mute">
+          Demo accounts (synthetic data): manager@, agent@ and admin@demo.fieldcollect. Passwords are issued by the administrator.
+        </p>
+      </form>
       <HealthLine />
     </section>
   );

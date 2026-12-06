@@ -6,7 +6,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
 
 from app.core.config import MONGO_URL
-from app.core.indexes import INDEXES
+from app.core.indexes import INDEXES, SECURITY_INDEXES
 
 PASSWORDS = {"SEED_PASSWORD_MANAGER": "test-manager-pw", "SEED_PASSWORD_AGENT": "test-agent-pw", "SEED_PASSWORD_ADMIN": "test-admin-pw"}
 TEST_DB = f"fc_test_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
@@ -29,7 +29,7 @@ def run_db():
             client = AsyncIOMotorClient(MONGO_URL, tz_aware=True)
             try:
                 db = client[TEST_DB]
-                for name in INDEXES:
+                for name in [*INDEXES, *SECURITY_INDEXES]:
                     await db[name].delete_many({})
                 return await body(db)
             finally:

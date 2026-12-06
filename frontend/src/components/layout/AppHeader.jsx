@@ -12,7 +12,7 @@ import { ROLE_LABELS, homePathFor, navFor } from "@/utils/navigation";
 const MENU_ID = "mobile-navigation";
 
 export const AppHeader = () => {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,8 +25,8 @@ export const AppHeader = () => {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await logout();
     navigate("/login");
   };
 

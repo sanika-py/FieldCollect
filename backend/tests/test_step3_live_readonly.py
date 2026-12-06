@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+
+from app.core.config import APP_VERSION
 import requests
 from dotenv import dotenv_values
 from pymongo import MongoClient
@@ -28,7 +30,7 @@ def db():
 def test_health():
     r = requests.get(f"{BASE_URL}/api/health", timeout=20)
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "db": "connected", "version": "0.3.0"}
+    assert r.json() == {"status": "ok", "db": "connected", "version": APP_VERSION}
 
 
 def test_seed_reset_unauthenticated_is_401_and_changes_nothing(db):

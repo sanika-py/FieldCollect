@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 DEMO_NOW = datetime(2026, 12, 5, 10, 0, 0, tzinfo=timezone.utc)
 
 MONGO_URL = os.environ["MONGO_URL"]
@@ -14,6 +14,12 @@ DB_NAME = os.environ["DB_NAME"]
 CORS_ORIGINS = os.environ["CORS_ORIGINS"].split(",")
 FRESHNESS_HOURS = int(os.environ["FRESHNESS_HOURS"])
 DEMO_MODE = os.environ["DEMO_MODE"].strip().lower() == "true"
+JWT_SECRET = os.environ["JWT_SECRET"]
+COOKIE_SECURE = os.environ["COOKIE_SECURE"].strip().lower() == "true"
+
+SESSION_HOURS = 8
+MAX_FAILED_LOGINS = 5
+LOCK_MINUTES = 15
 
 CONTACT_WINDOW_START = "08:00"
 CONTACT_WINDOW_END = "19:00"

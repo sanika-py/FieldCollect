@@ -64,6 +64,9 @@ INDEXES: dict[str, list[IndexModel]] = {
 }
 
 
+SECURITY_INDEXES: dict[str, list[IndexModel]] = {"login_attempts": [_ix("email", unique=True, name="email")]}
+
+
 async def ensure_indexes(db) -> None:
-    for collection, models in INDEXES.items():
+    for collection, models in {**INDEXES, **SECURITY_INDEXES}.items():
         await db[collection].create_indexes(models)

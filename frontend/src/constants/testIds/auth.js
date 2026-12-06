@@ -12,6 +12,12 @@
 // and the lint rule `emergent(kebab-case-testid)`.
 
 export const LOGIN = {
+	form: 'login-form',
+	emailError: 'login-email-error',
+	passwordError: 'login-password-error',
+	formError: 'login-form-error',
+	demoAccounts: 'login-demo-accounts',
+	sessionLoading: 'session-loading',
 	emailInput: 'login-email-input',
 	passwordInput: 'login-password-input',
 	submitButton: 'login-submit-button',

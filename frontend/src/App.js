@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { AppShell } from "@/components/layout/AppShell";
-import { RoleGuard } from "@/components/layout/RoleGuard";
+import { RoleGuard, SessionLoading } from "@/components/layout/RoleGuard";
 import { NAV_ITEMS, homePathFor } from "@/utils/navigation";
 import Admin from "@/pages/Admin";
 import Audit from "@/pages/Audit";
@@ -27,7 +27,8 @@ const PAGES = {
 };
 
 const Start = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return <SessionLoading />;
   return <Navigate to={user ? homePathFor(user.role) : "/login"} replace />;
 };
 
