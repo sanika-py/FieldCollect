@@ -8,10 +8,12 @@ import { SchedulePanel } from "@/components/borrowers/SchedulePanel";
 import { SourcesPanel } from "@/components/borrowers/SourcesPanel";
 import { PillButton } from "@/components/common/PillButton";
 import { PROFILE } from "@/constants/testIds";
+import { useAuth } from "@/context/AuthContext";
 import { useBorrower } from "@/hooks/useBorrowers";
 
 export default function BorrowerProfile() {
   const { borrowerId } = useParams();
+  const { user } = useAuth();
   const { data, isLoading, isError, error, refetch } = useBorrower(borrowerId);
 
   if (isLoading) return <p data-testid={PROFILE.loading} role="status" className="flex items-center gap-3 py-12 text-body text-mute"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Loading borrower…</p>;
@@ -38,7 +40,7 @@ export default function BorrowerProfile() {
       <LoansPanel loans={data.loans} />
       <SchedulePanel loans={data.loans} />
       <PaymentsPanel payments={data.payments} />
-      <VerificationPanel latest={data.latest_verification} />
+      <VerificationPanel latest={data.latest_verification} borrowerId={data.profile.id} canRun={user.role !== "ADMIN"} />
       <ReconciliationPanel records={data.reconciliation} />
       <ActivityPanel activities={data.activities} />
       <RecommendationPanel recommendation={data.recommendation} />

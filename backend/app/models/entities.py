@@ -91,6 +91,7 @@ class ImportJob(OrgDoc):
     records_duplicate: StrictInt
     records_rejected: StrictInt
     rejected_report: list[dict[str, Any]]
+    file_sha256: Optional[str] = None
     started_at: Optional[datetime]
     finished_at: Optional[datetime]
 

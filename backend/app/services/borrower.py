@@ -100,6 +100,10 @@ async def get_borrower_360(db, actor: Actor, borrower_id: str) -> Optional[dict]
     cases = await repo.find("recovery_cases", {"loan_id": {"$in": loan_ids}}, limit=100)
     activities = await repo.find("recovery_activities", {"case_id": {"$in": [c["id"] for c in cases]}}, sort=[("at", -1)], limit=200)
     recommendations = await repo.find("recovery_recommendations", {"loan_id": {"$in": loan_ids}}, sort=[("generated_at", -1)], limit=1)
+    latest_by_txn: dict[str, dict] = {}
+    for r in records:
+        latest_by_txn.setdefault(r["txn_id"], r)
+    worst = min(latest_by_txn.values(), key=lambda r: VERIFICATION_SEVERITY.index(r["status"])) if latest_by_txn else None
     agent = await repo.find_one("users", {"id": b["assigned_agent_id"]}) if b["assigned_agent_id"] else None
 
     payments = []
@@ -114,7 +118,7 @@ async def get_borrower_360(db, actor: Actor, borrower_id: str) -> Optional[dict]
         "loans": [present_loan(l, rows.get(l["id"], [])) for l in loans],
         "payments": payments,
         "verifications": [_clean(r) for r in records],
-        "latest_verification": _clean(records[0]) if records else None,
+        "latest_verification": _clean(worst) if worst else None,
         "reconciliation": [_clean(r) for r in reconciliation],
         "activities": [_clean(a) for a in activities],
         "recommendation": _clean(recommendations[0]) if recommendations else None,
