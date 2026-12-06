@@ -54,6 +54,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     ],
     "recovery_cases": [_by_id(), _ix(ORG, "agent_id", "status", name="org_agent_status"), _ix(ORG, "loan_id", name="org_loan")],
     "recovery_recommendations": [_by_id(), _ix(ORG, "loan_id", "generated_at", name="org_loan_generated")],
+    "recommendation_decisions": [_by_id(), _ix(ORG, "recommendation_id", "at", name="org_rec_at"), _ix(ORG, "loan_id", "at", name="org_loan_at")],
     "recovery_activities": [_by_id(), _ix(ORG, "case_id", "at", name="org_case_at")],
     "audit_logs": [
         _by_id(),

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt
 
@@ -180,6 +180,7 @@ class RecoveryRecommendation(OrgDoc):
     requires_approval: StrictBool
     approved_by: Optional[str]
     generated_at: datetime
+    details: Optional[dict[str, Any]] = None
 
 
 class RecoveryActivity(OrgDoc):
@@ -191,6 +192,16 @@ class RecoveryActivity(OrgDoc):
     promised_date: Optional[str]
     at: datetime
     by: str
+
+
+class RecommendationDecision(OrgDoc):
+    recommendation_id: str
+    loan_id: str
+    decision: Literal["APPROVED", "REJECTED", "OVERRIDDEN"]
+    reason: str
+    override_action: Optional[e.RecommendationAction] = None
+    by: str
+    at: datetime
 
 
 class AuditLog(OrgDoc):

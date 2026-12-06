@@ -9,7 +9,7 @@ from database.seed.builder import build_all
 PASSWORD_ENV = ("SEED_PASSWORD_MANAGER", "SEED_PASSWORD_AGENT", "SEED_PASSWORD_ADMIN")
 # audit_logs is never touched: it is append-only, so a demo reset keeps the history of earlier resets.
 RESET_COLLECTIONS = [
-    "recovery_activities", "recovery_recommendations", "recovery_cases", "exceptions", "reconciliation_records", "verification_records",
+    "recovery_activities", "recovery_recommendations", "recommendation_decisions", "recovery_cases", "exceptions", "reconciliation_records", "verification_records",
     "ledger_entries", "payment_transactions", "import_jobs", "transaction_sources", "emi_schedule", "loan_accounts", "borrowers", "users",
 ]
 

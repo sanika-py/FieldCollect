@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 APPEND_ONLY = frozenset(
-    {"verification_records", "reconciliation_records", "recovery_recommendations", "audit_logs", "payment_transactions", "ledger_entries"}
+    {"verification_records", "reconciliation_records", "recovery_recommendations", "recommendation_decisions", "audit_logs", "payment_transactions", "ledger_entries"}
 )
 
 

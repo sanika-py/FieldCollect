@@ -10,6 +10,7 @@ import Borrowers from "@/pages/Borrowers";
 import Cases from "@/pages/Cases";
 import Dashboard from "@/pages/Dashboard";
 import ExceptionDetail from "@/pages/ExceptionDetail";
+import CaseDetail from "@/pages/CaseDetail";
 import DesignCheck from "@/pages/DesignCheck";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
@@ -59,6 +60,7 @@ function App() {
             })}
             <Route path="/borrowers/:borrowerId" element={<RoleGuard roles={["MANAGER", "AGENT", "ADMIN"]}><BorrowerProfile /></RoleGuard>} />
             <Route path="/reconciliation/:exceptionId" element={<RoleGuard roles={["MANAGER", "ADMIN"]}><ExceptionDetail /></RoleGuard>} />
+            <Route path="/cases/:caseId" element={<RoleGuard roles={["MANAGER", "AGENT", "ADMIN"]}><CaseDetail /></RoleGuard>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

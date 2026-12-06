@@ -5,7 +5,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, borrowers, loans, reconciliation, transactions, verification
+from app.api import admin, auth, borrowers, loans, reconciliation, recovery, transactions, verification
 from app.core.config import APP_VERSION, CORS_ORIGINS
 from app.core.database import client, db, db_state
 from app.core.errors import install_error_handlers
@@ -40,6 +40,7 @@ app.include_router(loans.router)
 app.include_router(transactions.router)
 app.include_router(verification.router)
 app.include_router(reconciliation.router)
+app.include_router(recovery.router)
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
