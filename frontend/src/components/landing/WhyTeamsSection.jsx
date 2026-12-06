@@ -12,7 +12,7 @@ const RIGHT = [
 ];
 
 const Benefit = ({ k, icon: Icon, badge: Badge, title, text }) => (
-  <article data-testid={`why-card-${k}`} className="fc-lift flex flex-1 flex-col rounded-panel bg-surface p-7 sm:p-8">
+  <article data-testid={`why-card-${k}`} className="fc-lift flex flex-1 flex-col rounded-panel border border-border bg-surface p-7 sm:p-8">
     <div className="relative h-16 w-16" aria-hidden="true">
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-lime"><Icon size={26} strokeWidth={1.8} className="text-ink" /></span>
       <span className="absolute -bottom-1 -right-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-white shadow-nav"><Badge size={15} className="text-ink" /></span>

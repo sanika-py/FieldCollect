@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend-only test of the redesigned landing feature sections (FeatureShowcase #features, WhyTeamsSection #why) at 1440, 820 and 390 widths, plus regression checks. All required testids are present, the old landing-feature-card-* elements are gone, and the copy and chips match the spec (Sample data x2, Synthetic demo data). Desktop layout is correct: visibility and discrepancy cards sit left of the dashboard, decisions and traceability sit right, nothing overlaps, and both columns are exactly the dashboard's height (621px) with tops aligned. At 820 the dashboard spans full width (738px) above a 2x2 card grid. At 390 the dashboard comes first, then 4 stacked cards, with no horizontal scroll (scrollWidth equals viewport). No child element extends past its panel in the dashboard or either showcase panel. Header nav, mobile menu nav, footer 'Features' and the CTA button all scroll to #features (top lands at 112px, below the fixed header). Hero, problem, workflow, decision, audience, trust, demo, CTA and footer all render. No console errors. /privacy and /terms return 200. Admin login lands on /dashboard. The demo form was not submitted. One minor visual defect: the reconciliation connector line and node draw over the record card labels.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "FeatureShowcase ReconcileVisual connector", "issue": "The absolutely positioned dashed line (w-16 mobile, w-32 sm+) is wider than the gap between the records (gap-7 = 28px, sm:gap-14 = 56px). Because it is positioned, it paints on top of the non-positioned Record cards. At 1440 the line spans x961-1089 and cuts through the 'Lender ledger' label (starts at x1069), leaving a visible dash over the 'e'. At 390 the line (163-227) and the node with its ring-8 (about 165-225) cover the end of 'Payment source' (ends at 166) and the start of 'Lender ledger' (starts at 223). Fix: give the Record cards 'relative z-[1]' so they sit above the line, or set the line width to the gap width. Also consider a larger mobile gap (for example gap-12) so the 60px node does not overlap the cards.", "selector": "[data-testid='showcase-reconcile-visual'] > div:nth-child(2)", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "FeatureShowcase panel A", "issues": ["The back 'NEEDS REVIEW' peek card is almost fully hidden behind the PENDING peek. Only PENDING and VERIFIED chips are readable, so the spec'd NEEDS REVIEW chip is effectively invisible."]},
+      {"screen": "FeatureShowcase / Why cards", "issues": ["The bg-surface panels and cards are very pale against the white page, so their edges are hard to see. Consider a faint border or a slightly darker surface."]},
+      {"screen": "DashboardShowcase at 1440", "issues": ["Inside the narrow centre column the 'Awaiting ledger' tile chip and the 'Needs review' table chip wrap onto two lines. Acceptable, but could be tightened with whitespace-nowrap or smaller tile padding."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "LOW: Fix the reconciliation connector line and node overlapping the 'Payment source' and 'Lender ledger' labels (add relative z-index to Record cards and/or match line width to the gap; widen the mobile gap).",
+    "LOW (optional): Make the NEEDS REVIEW peek chip visible in panel A."
+  ],
+  "critical_code_review_comments": [
+    "FeatureShowcase.jsx: the line span and the Record siblings are in the same stacking context; positioned elements paint above static ones, which is the root cause of the line showing over the card text.",
+    "The components are small, with testids on all key elements and no hardcoded URLs. Fine."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "97% (all functional/layout checks pass; 1 minor visual overlap)"},
+  "test_credentials": "admin@demo.fieldcollect from /app/memory/test_credentials.md - works",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Landing page testids: landing-features-section, landing-features-title, showcase-panel-verification/reconciliation, showcase-verify-visual, showcase-reconcile-visual, showcase-reconcile-status, landing-why-section, landing-why-title, why-dashboard-showcase, why-card-{visibility,discrepancy,decisions,traceability}, landing-nav-features, landing-mobile-nav-features (after landing-menu-toggle), landing-footer-features, landing-cta-features-btn. Inject 'html{scroll-behavior:auto !important}' before measuring. Do not submit the demo form (it sends real email)."
+}

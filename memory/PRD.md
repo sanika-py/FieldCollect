@@ -25,3 +25,7 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 - Demo request form (landing `#demo`): POST `/api/v1/demo-requests` (public, honeypot, consent required, 5/hour per IP + 50/hour global). Saved in `demo_requests`; alert emailed via Emergent managed email to DEMO_REQUEST_NOTIFY_EMAIL (sanikachougule18@gmail.com), reply-to = requester. GET `/api/v1/demo-requests` ADMIN only; shown on /admin under the existing stub.
 - Env: EMERGENT_EMAIL_KEY, EMAIL_FROM_NAME=FieldCollect, DEMO_REQUEST_NOTIFY_EMAIL.
 - Backlog: header "Request a Demo" link; pagination for demo requests; auto-reply to requester; mark request as handled.
+
+## 2026-12-06 — Feature showcase redesign (TESTED, iteration_18.json)
+- Replaced six-card FeatureSection with `FeatureShowcase.jsx` (#features: two large visual panels — payment verification card, source vs ledger reconciliation) and `WhyTeamsSection.jsx` (#why: 2 benefit cards | key-lime laptop dashboard `DashboardShowcase.jsx` | 2 benefit cards).
+- Landing-only change; FeatureSection.jsx deleted; LandingPage.jsx updated. Dribbble reference screenshots were never received — built from written spec.
