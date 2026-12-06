@@ -5,22 +5,10 @@ import { PillButton } from "@/components/common/PillButton";
 import { SessionLoading } from "@/components/layout/RoleGuard";
 import { LOGIN, PREVIEW } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
-import { useHealth } from "@/hooks/useHealth";
 import { homePathFor } from "@/utils/navigation";
 
 const FIELD = "h-control w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-mute";
 
-const HealthLine = () => {
-  const { data, isLoading, isError } = useHealth();
-  let text = "Checking system status…";
-  if (isError) text = "System status: API unreachable";
-  else if (!isLoading) text = `System status: API ${data.status}, database ${data.db}, version ${data.version}`;
-  return (
-    <p data-testid={PREVIEW.healthStatus} role="status" className="text-small text-mute">
-      {text}
-    </p>
-  );
-};
 
 const validate = ({ email, password }) => {
   const errors = {};
@@ -95,7 +83,6 @@ export default function Login() {
           Demo accounts (synthetic data): manager@, agent@ and admin@demo.fieldcollect. Passwords are issued by the administrator.
         </p>
       </form>
-      <HealthLine />
     </section>
   );
 }
