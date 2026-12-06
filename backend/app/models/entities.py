@@ -139,6 +139,11 @@ class ReconciliationRecord(OrgDoc):
     allocation: e.Allocation
     status: e.ReconciliationStatus
     notes: str
+    match_type: Optional[str] = None
+    match_confidence: Optional[str] = None
+    ledger_entry_id: Optional[str] = None
+    source_amount_paise: Optional[StrictInt] = None
+    details: Optional[dict[str, Any]] = None
 
 
 class ExceptionRecord(OrgDoc):
@@ -152,6 +157,8 @@ class ExceptionRecord(OrgDoc):
     evidence_refs: list[str]
     resolved_by: Optional[str]
     resolved_at: Optional[datetime]
+    fingerprint: Optional[str] = None
+    details: Optional[dict[str, Any]] = None
 
 
 class RecoveryCase(OrgDoc):
