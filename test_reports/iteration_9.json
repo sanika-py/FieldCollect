@@ -1,0 +1,90 @@
+{
+  "summary": "Step 9 test (dashboard, audit, confirmation dialogs, inline messages, responsive and a11y). All checks ran through the public URL as manager, agent, admin and manager.b. BACKEND: new live file test_step9_live_dashboard_audit.py, 13/13 passed. Dashboard KPIs are verified_this_month=2 (prior null, pct null, series of 11 weekly points), open_exceptions=4 and actions_on_hold=1. The agent gets 403 and unauthenticated calls get 401 on /dashboard/summary, /audit and /audit/filters. Admin gets 200. Org B sees 1 account and 0 exceptions, and its audit actors do not overlap with org A's. Filtering by event_type, entity_type, actor_id, date_from and date_to works. Pagination returns pages that do not overlap. limit>100 and a bad date return 422. BROWSER (manager): exactly 3 kpi-card-* elements and the UI values match the API (2/4/1). Values are 30px. No percentage chip. The sparkline appears only on verified, whose series is non-null. The chart shows the legend (3 series in lime, purple and amber), the range label 'Weekly, 21 Sept 2026 to 30 Nov 2026', both axis labels and 5 gridlines. Attention and recent links go to /borrowers/<id>. Refresh fires a refetch. The operational summary has 9 rows. A blocked summary call shows the loading state, then the error state (after about 8s because of react-query's 3 retries), and Try again recovers. Audit: every filter changes the list and the count, Clear works, details toggle sets aria-expanded, Show more goes from 30 to 60 rows, a 2030 date gives the empty state, an end date before the start date shows a warning, and error plus retry work. Confirmation dialogs: on BRW-002 a short reason shows validation, 'Review reject' opens the dialog, Go back and Escape keep the card unchanged, and Yes gives 'Rejected by manager'. The override and release-hold dialogs open (cancelled). The exception resolve form shows 'Review and resolve', then the dialog, then Go back (cancelled). Agent journey: lands on /borrowers; /dashboard, /audit and /reconciliation redirect to /borrowers; 3 recommendations with no decision or create controls; 3 cases; the BRW-003 note shows 'Saved to the case.'; sign out goes to /login and protected routes redirect. Responsive: scrollWidth equals the viewport on all 10 screens plus login at 390, 768, 1280 and 1440. Tables become cards at 390. The mobile menu opens, toggles and closes on Escape. Contrast: muted #6b6b6b gives 5.33 on white, 5.11 on #fafafa and 4.85 on #f4f4f4, and zero text nodes in main are below 4.5 on 6 pages. No hard-coded colours outside design-tokens.css. Every control on dashboard and audit shows a 2px focus outline. FAILS: the case 'Case updated.' message never shows after close, reopen, assign or escalate (component remount). There is a duplicate React key and a duplicate test id in Recent verifications. A react-query cache key collision lets the manager appear in the case agent select. The skip link does not move focus. Nav per role does not match the checklist. Recharts logs a width(-1) warning.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/v1/audit (org B)", "issue": "SEED_RESET rows written into org B's audit carry the org-A admin user id (actor_id 5e2b14fd...) with actor_name null. Org B can see another tenant's user id, and the UI shows an actor with no name. Write the reset rows with a system actor, or hide actor_id when it is not in the org."},
+      {"endpoint": "GET /api/v1/dashboard/summary recent_verifications", "issue": "Two different transactions share txn_ref 634567890123 (the BRW-005 duplicate scenario). The response has no txn id, so the frontend keys rows by txn_ref. Add txn_id (or the verification id) to each recent item."},
+      {"endpoint": "Clock consistency", "issue": "Audit 'at', verification 'verified_at' and case updated_at use the real wall clock (06 Dec 2026 19:2x IST), while activities, recommendations and the KPI month use the demo clock (2026-12-05T10:00Z). The dashboard shows recent verifications dated after 'now'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CaseControls (CaseDetail.jsx line 33)", "issue": "<CaseControls key={c.agent_id + c.status}> remounts after close, reopen, assign or escalate, so act.isSuccess is lost and 'Case updated.' (case-action-saved) never appears for those actions. Verified: close and reopen showed no message; follow-up (no status change) did show it. Remove the key, or reset local state another way.", "selector": "[data-testid='case-action-saved']", "priority": "HIGH"},
+      {"component": "useAssignableAgents vs useAssignees", "issue": "Both use queryKey ['assignees'], but one filters role===AGENT and the other does not. After visiting an exception detail page, the case 'Assigned agent' select also lists 'Demo Manager A'. Use distinct keys (e.g. ['assignees','agents']) or filter in select.", "selector": "[data-testid='case-assign-select']", "priority": "MEDIUM"},
+      {"component": "RecentVerifications (Panels.jsx)", "issue": "React error: 'Encountered two children with the same key 634567890123'. The test id recent-link-634567890123 is duplicated. Key by txn id or verification id.", "selector": "[data-testid^='recent-link-']", "priority": "MEDIUM"},
+      {"component": "Skip link (AppShell.jsx)", "issue": "Enter on 'Skip to content' leaves document.activeElement as BODY. <main id='main'> needs tabIndex={-1} so focus actually moves.", "selector": "[data-testid='shell-skip-link']", "priority": "LOW"},
+      {"component": "VolumeChart", "issue": "Recharts warning 'The width(-1) and height(-1) of chart should be greater than 0' on every dashboard load. Give ResponsiveContainer initialDimension or minWidth={0}, or render it after the container is measured.", "selector": "[data-testid='volume-chart']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Role navigation vs CONTROL_CHECKLIST", "issue": "The agent nav shows Verification and /verification is reachable (the checklist shell line and the brief say agent: borrowers, recommendations, cases only; the checklist Verification section says M, A, so it contradicts itself). The admin nav shows only dashboard, borrowers, reconciliation, audit and admin, but the checklist says M/Ad also get verification, recommendations and cases. Fix either the NAV_ITEMS roles or the checklist.", "affected_selectors": ["nav-link-verification", "nav-link-recommendations", "nav-link-cases"]}
+    ],
+    "design_issues": [
+      {"screen": "Dashboard volume chart", "issues": ["The Y-axis label 'Payment volume (₹)' is clipped ('Payment volume (') and overlaps the ₹26,000 tick at 1280 and 390. Increase the YAxis width or left margin.", "The tooltip series text uses the series colours (lime and amber on white), about 1.7:1 and 2.3:1 contrast. Use ink text with a coloured swatch."]},
+      {"screen": "Recommendations release-hold dialog", "issues": ["The title is 'Release this hold?' but the confirm button says 'Yes, approve'. 'Yes, release hold' would match."]},
+      {"screen": "Recent verifications card", "issues": ["The 'Pending confirmation' chip wraps onto its own line, while the other rows keep the chip right-aligned."]},
+      {"screen": "Audit filters, case follow-up", "issues": ["These use native date and datetime-local inputs rather than the shadcn calendar. The case follow-up datetime-local is read in the browser's timezone, not IST: a UTC browser that enters 15:30 saves 15:30Z, which displays as 21:00 IST."]},
+      {"screen": "Dashboard error state", "issues": ["The error state takes about 8s to appear because of react-query's default 3 retries. Consider retry: 1 for the summary."]}
+    ]
+  },
+  "control_checklist_results": {
+    "Shell: Skip link moves focus to main": "FAIL (the link becomes visible on Tab, but Enter does not move focus; main has no tabIndex=-1)",
+    "Shell: Brand link goes to role home": "PASS (M to /dashboard, A to /borrowers)",
+    "Shell: Nav links per role": "FAIL against the checklist (M PASS with 7 links; A also has verification; Ad lacks verification, recommendations and cases)",
+    "Shell: Mobile menu button opens/closes, Escape closes at 390": "PASS",
+    "Shell: Sign out ends session and returns to login": "PASS (M and A; /cases afterwards redirects to /login)",
+    "Login: inputs, Sign in, error on wrong password": "PASS ('Email or password is incorrect.')",
+    "Dashboard: Refresh refetches": "PASS",
+    "Dashboard: Profile chip shows name and role": "PASS ('Demo Manager A · manager', 'Demo Admin A · admin')",
+    "Dashboard: Three KPI cards only; chip only with prior; sparkline only with 2+ points": "PASS",
+    "Dashboard: Volume chart legend, axis labels, range label": "PASS (Y label clipped, see design issues)",
+    "Dashboard: Attention links open borrower record": "PASS",
+    "Dashboard: Recent verification links open borrower record": "PASS (duplicate key and test id for 634567890123)",
+    "Dashboard: Retry button on error state": "PASS",
+    "Audit: Event, entity, actor, from, to filters change list and count": "PASS",
+    "Audit: Clear filters": "PASS",
+    "Audit: Show details toggle, Show more": "PASS",
+    "Audit: Empty, loading, error (retry) states": "PASS (empty and error/retry verified; the audit loading text was not caught because it is too fast)",
+    "Borrowers: search, status, DPD filters, Clear, pagination": "PASS",
+    "Borrowers: row link opens profile; back link returns": "PASS",
+    "Borrowers: profile renders without dead controls": "PASS",
+    "Verification: borrower select, Run, result list, retry on error": "PASS (Run tested only with a stubbed 500 to avoid writing data; the error message shows)",
+    "Reconciliation: Run, status and type filters, Clear": "PASS (Run tested only with a stubbed 500)",
+    "Reconciliation: row opens detail; Assign form; Resolve dialog (Go back / Yes, resolve)": "PASS (assign options load, not submitted; resolve dialog shown and Go back used, Yes not clicked)",
+    "Recommendations: Refresh, filter select": "PASS (Refresh tested only with a stubbed 500)",
+    "Recommendations M: Approve/Release hold, Reject, Override forms; Review opens dialog": "PASS (reject confirmed on BRW-002; release-hold and override cancelled)",
+    "Recommendations M: agent select + Create case; Open case link": "PASS (Create case turns enabled after picking an agent, not clicked; Open case goes to the case)",
+    "Recommendations A: no approve/reject/override/create": "PASS",
+    "Cases: row or card opens case page": "PASS",
+    "Cases: activity form, follow-up, assign (M), close/reopen (M), escalate": "FAIL (all of them work, but the 'Case updated.' message is missing after close, reopen, assign or escalate; assign lists the manager; escalate tested for validation only)",
+    "Cases: checklist and no-messages note visible": "PASS",
+    "A11y: focus ring visible on every control": "PASS (dashboard and audit tab order; all have a 2px ink outline)",
+    "A11y: text contrast >= 4.5:1": "PASS (5.33 / 5.11 / 4.85; the chart tooltip text is low, see design issues)",
+    "A11y: no horizontal scroll at 390/768/1280/1440": "PASS (44 combinations)"
+  },
+  "test_report_links": ["/app/backend/tests/test_step9_live_dashboard_audit.py", "/app/test_reports/pytest/step9_live.xml"],
+  "action_items": [
+    "Remove key={c.agent_id + c.status} from CaseControls in CaseDetail.jsx (or keep the success flag outside) so 'Case updated.' shows after close, reopen, assign and escalate",
+    "Give useAssignableAgents its own queryKey (e.g. ['assignees','agents']) so the manager is not offered as a case agent",
+    "Add txn_id to recent_verifications items and key the rows and test ids by it (fixes the duplicate React key)",
+    "Add tabIndex={-1} to <main id='main'> so the skip link moves focus",
+    "Fix the recharts width(-1) warning and widen the YAxis so 'Payment volume (₹)' is not clipped; use ink text in the tooltip",
+    "Decide the nav roles: the agent currently sees Verification, and admin lacks verification, recommendations and cases. Align NAV_ITEMS and CONTROL_CHECKLIST",
+    "Write SEED_RESET audit rows for other orgs with a system actor, not the org-A admin id",
+    "Optional: change the release-hold confirm label to 'Yes, release hold'; use one clock (demo clock) for audit and verification timestamps; set retry: 1 on the dashboard summary"
+  ],
+  "critical_code_review_comments": [
+    "CaseDetail.jsx: the remount key on CaseControls throws away mutation state; the activity form is fine because it is not keyed.",
+    "hooks: two useQuery calls share queryKey ['assignees'] with different queryFns. Whichever runs first fills the cache for both.",
+    "Audit.jsx: date_from is sent with '+05:30'. axios encodes '+' correctly (filters verified), but building the ISO string with toISOString() as for date_to would be more consistent.",
+    "The /login page logs 401s from the session probe (/auth/me) before login. This is expected, but it adds console noise. The PostHog bot warning comes from the environment.",
+    "No hard-coded colours found in frontend/src outside styles/design-tokens.css (grep for #hex and rgb())."
+  ],
+  "updated_files": ["/app/backend/tests/test_step9_live_dashboard_audit.py"],
+  "success_rate": {"backend": "100% (13/13 live tests)", "frontend": "about 88% (29/33 checklist lines PASS; 4 FAIL: skip link, nav roles, case action messages, plus the console key/recharts warnings)"},
+  "seed_data_creation": "No seed or reset was run. LIVE DATA CHANGED (Demo Lender A): (1) BRW-002 REVIEW recommendation 3ff857f2-598f-4960-bef8-7e07bdd178db REJECTED through the confirm dialog (decision 428011e0-54a2-47b1-9c86-54197ccd12e4, reason 'TEST_ iter9 reject via confirm dialog check'), as the brief asked. (2) BRW-003 case 1eb52bb6-eabe-5b82-9e09-514aff3d38d8 got NOTE activity 38a9cf38-cdcd-4328-b117-821265539029 'TEST_ iter9 agent note' (agent journey). (3) BRW-001 case f9571f3b-6e1a-5d0e-8a3f-79a0cebb1e27 was closed then reopened (status is OPEN again). Its next_follow_up_at was changed to 15:30Z by the datetime-local timezone issue, then restored by API to 2026-12-06T10:00Z. (4) Audit rows were added for all of the above, plus logins and 1 LOGIN_FAILED for the manager (failure counter back to 0). Not changed: verification, reconciliation and refresh-recommendation runs were only tested with stubbed 500s; no exception was assigned or resolved; no case was created; no escalation was made; BRW-001 hold and BRW-005 override were cancelled.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Screens are in /app/test_reports/step9_screens/ (dashboard_390, dashboard_390_chart, dashboard_1280, dashboard_1280_lower, audit_390, audit_1280, confirm_dialog_1280). The browser test passwords were read from /app/backend/.env inside the scripts. BRW-002 is now REJECTED, so DecisionForm on it can no longer be tested; use BRW-005 (INVESTIGATE, pending) for the dialog Yes path. To retest the case message, close then reopen the BRW-001 case and check for case-action-saved. The audit count grows with every login. login_attempts has an entry for an outside email (strangerlydoc11@gmail.com, 1 failure), which suggests someone outside tried to sign in to the preview.",
+  "test_credentials": "From /app/memory/test_credentials.md plus backend/.env SEED_PASSWORD_* (not printed). All 4 accounts work."
+}

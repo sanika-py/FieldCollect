@@ -24,12 +24,12 @@ export const VolumeChart = ({ weeks }) => {
       </ul>
       {empty ? <p data-testid={DASH.chartEmpty} className="py-10 text-small text-mute">The chart appears once payments span at least two weeks.</p> : (
         <div className="h-64 w-full" role="img" aria-label="Line chart of weekly payment volume in rupees by verification outcome">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <LineChart data={data} margin={{ top: 8, right: 12, bottom: 24, left: 16 }}>
               <CartesianGrid stroke="var(--color-border)" vertical={false} />
               <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={{ stroke: "var(--color-border)" }} interval="preserveStartEnd" label={{ value: "Week starting", position: "insideBottom", offset: -14, fill: "var(--color-text-muted)", fontSize: 12 }} />
-              <YAxis tick={TICK} tickLine={false} axisLine={false} width={64} tickFormatter={rupees} label={{ value: "Payment volume (₹)", angle: -90, position: "insideLeft", offset: 4, fill: "var(--color-text-muted)", fontSize: 12 }} />
-              <Tooltip formatter={(v, name) => [formatPaise(v), name]} labelFormatter={(_, p) => `Week of ${formatDate(p?.[0]?.payload?.week_start)}`} />
+              <YAxis tick={TICK} tickLine={false} axisLine={false} width={76} tickFormatter={rupees} label={{ value: "Payment volume (₹)", angle: -90, position: "insideLeft", offset: 4, fill: "var(--color-text-muted)", fontSize: 12 }} />
+              <Tooltip itemStyle={{ color: "var(--color-ink)" }} labelStyle={{ color: "var(--color-ink)" }} formatter={(v, name) => [formatPaise(v), name]} labelFormatter={(_, p) => `Week of ${formatDate(p?.[0]?.payload?.week_start)}`} />
               {SERIES.map((s) => <Line key={s.key} name={s.label} dataKey={s.key} stroke={s.color} strokeWidth={s.key === "verified_paise" ? 3 : 2} dot={{ r: 3, stroke: "var(--color-ink)", strokeWidth: 1, fill: s.color }} isAnimationActive={false} />)}
             </LineChart>
           </ResponsiveContainer>

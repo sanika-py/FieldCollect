@@ -30,7 +30,7 @@ export default function CaseDetail() {
         <ul className="space-y-2">{c.checklist.map((i) => <li key={i.key} className="flex items-start gap-2 text-small text-ink"><CheckSquare size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{i.label}</li>)}</ul>
         <p data-testid={CASE.noMessages} className="text-label text-mute">This system never sends messages to borrowers.</p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2"><ActivityForm caseId={c.id} /><CaseControls key={c.agent_id + c.status} c={c} manager={manager} /></div>
+      <div className="grid gap-6 lg:grid-cols-2"><ActivityForm caseId={c.id} /><CaseControls c={c} manager={manager} /></div>
       <div className="space-y-3">
         <h3 className="text-h3 text-ink">Activity</h3>
         {c.activities.length === 0 && <p className="text-small text-mute">Nothing logged yet.</p>}

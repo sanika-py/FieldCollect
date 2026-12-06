@@ -20,7 +20,7 @@ export const CaseControls = ({ c, manager }) => {
       <h3 className="text-h3 text-ink">Case actions</h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-label text-mute">Next follow-up<input data-testid={CASE.followUp} type="datetime-local" value={follow} onChange={(e) => setFollow(e.target.value)} className={FIELD} /></label>
-        <PillButton data-testid={CASE.followUpSave} variant="secondary" disabled={!follow || act.isPending} onClick={() => send("follow-up", { next_follow_up_at: new Date(follow).toISOString() })}>Set follow-up</PillButton>
+        <PillButton data-testid={CASE.followUpSave} variant="secondary" disabled={!follow || act.isPending} onClick={() => send("follow-up", { next_follow_up_at: new Date(`${follow}:00+05:30`).toISOString() })}>Set follow-up</PillButton>
       </div>
       {manager && (
         <div className="flex flex-wrap items-end gap-3">

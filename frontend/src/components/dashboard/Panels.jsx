@@ -16,7 +16,7 @@ export const AttentionCard = ({ data }) => (
             <Link data-testid={DASH.attentionLink(a.borrower_id)} to={`/borrowers/${a.borrower_id}`} className="min-w-0 text-small text-ink underline">
               {a.borrower_name}<span className="block text-label text-mute no-underline">{a.borrower_ref} · {a.loan_ref} · {reasonText(a.reason_code)}</span>
             </Link>
-            <StatusChip status={a.action} />
+            <span className="shrink-0"><StatusChip status={a.action} /></span>
           </li>
         ))}
       </ul>
@@ -30,12 +30,12 @@ export const RecentVerifications = ({ items }) => (
     {items.length === 0 ? <p data-testid={DASH.recentEmpty} className="text-small text-mute">No payment has been verified yet.</p> : (
       <ul className="divide-y">
         {items.map((v) => (
-          <li key={v.txn_ref} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+          <li key={v.txn_id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
             <span className="min-w-0 text-small text-ink">
-              {v.borrower_id ? <Link data-testid={DASH.recentLink(v.txn_ref)} to={`/borrowers/${v.borrower_id}`} className="underline">{v.borrower_name}</Link> : "Unknown borrower"}
+              {v.borrower_id ? <Link data-testid={DASH.recentLink(v.txn_id)} to={`/borrowers/${v.borrower_id}`} className="underline">{v.borrower_name}</Link> : "Unknown borrower"}
               <span className="block text-label text-mute">{v.txn_ref} · {formatPaise(v.amount_paise)} · {formatDateTime(v.verified_at)}</span>
             </span>
-            <StatusChip status={v.status} />
+            <span className="shrink-0"><StatusChip status={v.status} /></span>
           </li>
         ))}
       </ul>

@@ -17,5 +17,5 @@ async def seed_reset(actor: Actor = Depends(require_roles("ADMIN"))):
         raise AppError(403, "DEMO_MODE_OFF", "Seed reset is only available in demo mode.")
     counts = await reset_demo_data(database.db)
     for org in (org_id(ORG_A), org_id(ORG_B)):  # the reset rewrites both demo organisations, so both trails record it
-        await log_event(database.db, Actor(actor.user_id, actor.role, org), "ADMIN", "SEED_RESET", "organization", org, None, {"counts": counts, "requested_from_organization": actor.organization_id})
+        await log_event(database.db, actor if org == actor.organization_id else Actor("system", "SYSTEM", org), "ADMIN", "SEED_RESET", "organization", org, None, {"counts": counts, "requested_from_organization": actor.organization_id})
     return {"status": "reset", "counts": counts}

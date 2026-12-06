@@ -23,4 +23,4 @@ export const useDecide = (id) => useAction(async ({ kind, ...body }) => (await a
 export const useOpenCase = () => useAction(async (body) => (await api.post("/v1/cases", body)).data);
 export const useCaseAction = (id) => useAction(async ({ path, body }) => (await api.post(`/v1/cases/${id}/${path}`, body)).data);
 export const useAssignableAgents = (enabled) =>
-  useQuery({ queryKey: ["assignees"], queryFn: async () => (await api.get("/v1/exceptions/assignees")).data.items.filter((u) => u.role === "AGENT"), enabled });
+  useQuery({ queryKey: ["assignees", "agents"], queryFn: async () => (await api.get("/v1/exceptions/assignees")).data.items.filter((u) => u.role === "AGENT"), enabled });

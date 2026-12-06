@@ -78,7 +78,7 @@ async def summary(db, actor: Actor) -> dict:
         t = by_t.get(v["txn_id"])
         loan = next((l for l in loans if t and l["loan_ref"] == t["loan_ref_reported"]), None)
         b = by_b.get(loan["borrower_id"]) if loan else None
-        recent.append({"txn_ref": t["txn_ref"] if t else None, "amount_paise": t["amount_paise"] if t else None, "status": v["status"], "verified_at": v["verified_at"], "borrower_id": b["id"] if b else None, "borrower_name": b["full_name"] if b else None, "borrower_ref": b["borrower_ref"] if b else None})
+        recent.append({"txn_id": v["txn_id"], "txn_ref": t["txn_ref"] if t else None, "amount_paise": t["amount_paise"] if t else None, "status": v["status"], "verified_at": v["verified_at"], "borrower_id": b["id"] if b else None, "borrower_name": b["full_name"] if b else None, "borrower_ref": b["borrower_ref"] if b else None})
     return {
         "as_of": now, "is_simulated": True, "total_accounts": len(loans), "total_borrowers": len(borrowers), "active_loan_accounts": sum(1 for l in loans if l["status"] == "ACTIVE"),
         "outstanding_lender_confirmed_paise": sum(l["ledger_balance_paise"] for l in loans),

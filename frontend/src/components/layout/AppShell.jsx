@@ -12,7 +12,7 @@ export const AppShell = () => (
       Skip to content
     </a>
     <AppHeader />
-    <main id="main" data-testid={SHELL.main} className="mx-auto w-full max-w-container px-gutter pb-section pt-12">
+    <main tabIndex={-1} id="main" data-testid={SHELL.main} className="mx-auto w-full max-w-container px-gutter pb-section pt-12">
       <Outlet />
     </main>
   </div>

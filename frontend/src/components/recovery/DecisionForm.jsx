@@ -37,7 +37,7 @@ export const DecisionForm = ({ rec, kind, onDone }) => {
       {shown && <p data-testid={REC.decisionError} role="alert" className="text-small text-ink">{shown}</p>}
       <PillButton data-testid={REC.decisionSubmit} type="submit" disabled={decide.isPending}>{decide.isPending ? "Saving…" : `Review ${kind}`}</PillButton>
       <ConfirmDialog open={confirming} pending={decide.isPending} title={`${kind === "approve" ? (rec.action === "HOLD" ? "Release this hold?" : "Approve this recommendation?") : kind === "reject" ? "Reject this recommendation?" : "Override this recommendation?"}`}
-        description={`${rec.borrower_name} (${rec.borrower_ref}). This decision is recorded in the audit trail and cannot be changed afterwards.`} confirmLabel={`Yes, ${kind}`} onConfirm={send} onCancel={() => setConfirming(false)} />
+        description={`${rec.borrower_name} (${rec.borrower_ref}). This decision is recorded in the audit trail and cannot be changed afterwards.`} confirmLabel={kind === "approve" && rec.action === "HOLD" ? "Yes, release hold" : `Yes, ${kind}`} onConfirm={send} onCancel={() => setConfirming(false)} />
     </form>
   );
 };

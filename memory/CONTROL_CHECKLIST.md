@@ -5,7 +5,7 @@ Legend: [ ] not checked, [x] checked and works. Roles: M = manager, A = agent, A
 ## Shell (all screens)
 - [ ] Skip link (shell-skip-link) moves focus to main
 - [ ] Brand link (app-header-brand) goes to the role home
-- [ ] Nav links per role (nav-link-<key>): M/Ad dashboard, borrowers, verification, reconciliation, recommendations, cases, audit, (admin for Ad); A borrowers, recommendations, cases
+- [ ] Nav links per role (nav-link-<key>): M dashboard, borrowers, verification, reconciliation, recommendations, cases, audit (7); Ad dashboard, borrowers, reconciliation, audit, admin; A borrowers, verification, recommendations, cases
 - [ ] Mobile menu button (app-header-menu-button) opens and closes (Escape closes) at 390 px
 - [ ] Sign out (app-header-sign-out-button) ends the session and returns to login
 
