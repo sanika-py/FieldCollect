@@ -12,7 +12,7 @@ const Line = ({ k, v }) => (
 );
 
 const StatusPill = ({ label, active }) => (
-  <span className={`rounded-pill px-2.5 py-1 text-[11px] font-medium ${active ? "bg-ink text-white" : "border border-border text-mute"}`}>{label}</span>
+  <span className={`whitespace-nowrap rounded-pill px-2 py-1 text-[10px] font-medium sm:px-2.5 sm:text-[11px] ${active ? "bg-ink text-white" : "border border-border text-mute"}`}>{label}</span>
 );
 
 const VerifyVisual = () => (
@@ -33,7 +33,7 @@ const VerifyVisual = () => (
           <Line k="Received" v="05 Dec, 09:42 IST" />
         </div>
         <div className="mt-3 flex items-center justify-center rounded-pill bg-surface-soft p-1.5" data-testid="showcase-verify-statuses">
-          <div className="flex flex-wrap gap-1"><StatusPill label="VERIFIED" active /><StatusPill label="PENDING" /><StatusPill label="NEEDS REVIEW" /></div>
+          <div className="flex gap-1"><StatusPill label="VERIFIED" active /><StatusPill label="PENDING" /><StatusPill label="NEEDS REVIEW" /></div>
         </div>
       </div>
     </div>
@@ -49,7 +49,7 @@ const Node = ({ icon: Icon, tone, label }) => (
 
 const Row = ({ k, chip, tone }) => (
   <div className="flex items-center justify-between border-b border-border py-2.5 text-[12px] last:border-0">
-    <span className="whitespace-nowrap pr-2 text-ink">{k}</span><Chip tone={tone}>{chip}</Chip>
+    <span className="whitespace-nowrap pr-2 text-ink">{k}</span><span className="whitespace-nowrap"><Chip tone={tone}>{chip}</Chip></span>
   </div>
 );
 

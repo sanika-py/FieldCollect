@@ -29,3 +29,4 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 ## 2026-12-06 — Feature showcase redesign (TESTED, iteration_18.json)
 - Replaced six-card FeatureSection with `FeatureShowcase.jsx` (#features: two large visual panels — payment verification card, source vs ledger reconciliation) and `WhyTeamsSection.jsx` (#why: 2 benefit cards | key-lime laptop dashboard `DashboardShowcase.jsx` | 2 benefit cards).
 - Landing-only change; FeatureSection.jsx deleted; LandingPage.jsx updated. Dribbble reference screenshots were never received — built from written spec.
+- 2026-12-06: Re-tuned FeatureShowcase + WhyTeamsSection to user's uploaded Dribbble references (stacked card layers, floating flow bar, staggered 3-column benefits with lime orb icons, lime gradient stage). iteration_19.json; mobile order fix verified by screenshot. Third reference (lime CTA + large footer) not yet applied.

@@ -34,7 +34,7 @@ export const WhyTeamsSection = () => (
     <Heading className="mb-12 lg:hidden" />
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1.7fr_1fr] lg:items-start">
       <Column items={LEFT} className="lg:order-1 lg:pt-56" />
-      <div className="min-w-0 md:order-first md:col-span-2 lg:order-2 lg:col-span-1">
+      <div className="min-w-0 order-first md:col-span-2 lg:order-2 lg:col-span-1">
         <Heading className="mb-12 hidden lg:block" />
         <DashboardShowcase />
       </div>

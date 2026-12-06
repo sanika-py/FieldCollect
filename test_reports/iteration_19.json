@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only test of the reworked landing sections #features (FeatureShowcase) and #why (WhyTeamsSection) at 1440, 820 and 390 widths, measured with instant scrolling. 1440: the VERIFIED, PENDING and NEEDS REVIEW pills sit on one line (all top=3303) inside showcase-verify-statuses. The flow bar covers no row chip and no heading. The status card covers no chip, no 'Reconciliation' heading and no h3. Visibility and discrepancy cards sit left of the dashboard and decisions and traceability sit right. No card overlaps the dashboard. landing-why-title is visible once, centred above the stage. Nothing pokes out of either showcase panel or the dashboard. 820: no horizontal scroll, title visible once, dashboard full width (738px) above a 2x2 card grid, nothing overlaps or is clipped. 390: no horizontal scroll, title visible once, reconcile chips not covered, nothing clipped. FAIL at 390: the dashboard renders AFTER the Visibility and Discrepancy cards (first card top 1013 vs dashboard top 1550), when it should come first. The nav, CTA and footer Features links all scroll to #features (top=112). All 11 landing sections render, no console errors, /privacy and /terms return 200, and admin login lands on /dashboard. The demo form was not submitted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "WhyTeamsSection (mobile <768px)", "issue": "Dashboard appears after the LEFT column cards (Visibility, Discrepancy) instead of before all cards. Root cause: the centre wrapper uses 'md:order-first', which only applies at md and up. Below md the DOM order is LEFT column, then dashboard, then RIGHT column. Fix: change 'md:order-first' to 'order-first' on the centre div (line 37). The lg:order-2 rule already overrides it on desktop.", "selector": "[data-testid='why-dashboard-showcase']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Features panel A @390", "issues": ["The status pill row wraps: NEEDS REVIEW drops to a second line, so the rounded-pill container becomes a 69px-tall blob. Optional fix: use flex-nowrap with smaller pill padding on mobile."]},
+      {"screen": "Features panel B @390", "issues": ["The AWAITING CONFIRMATION chip wraps onto 2 lines. It is not covered by anything, it is only a cosmetic issue."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "MEDIUM: WhyTeamsSection.jsx line 37: change 'md:order-first' to 'order-first' so the dashboard comes before all cards on mobile.",
+    "LOW (optional): Keep the verify status pills on one line at 390 and stop the AWAITING CONFIRMATION chip from wrapping."
+  ],
+  "critical_code_review_comments": ["WhyTeamsSection mobile order depends on DOM order because the order-first class has only an md: prefix."],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "93%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Measurements come from a Playwright evaluate script using getBoundingClientRect, run with scroll-behavior forced to auto. After the order fix, check at 390 that the top of why-dashboard-showcase is above the top of why-card-visibility. Do not submit the demo form."
+}
