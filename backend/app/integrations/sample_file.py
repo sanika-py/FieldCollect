@@ -30,7 +30,7 @@ def _parse_csv(text: str) -> list[Any]:
     if not reader.fieldnames:
         raise FileFormatError("The CSV file has no header row.")
     reader.fieldnames = [(name or "").strip() for name in reader.fieldnames]
-    return [{k: (v.strip() if isinstance(v, str) else v) for k, v in row.items()} for row in reader]
+    return [dict(row) for row in reader]
 
 
 def _txn_at(raw: Any) -> Optional[datetime]:

@@ -17,10 +17,10 @@
 | T5.1 | Borrower and loan APIs | P0 | VERIFIED | 15 | T4.2 |
 | T5.2 | Borrower list screen | P1 | VERIFIED | 10 | T5.1 |
 | T5.3 | 360 profile screen | P1 | VERIFIED | 10 | T5.1 |
-| T6.1 | Adapter, import jobs, idempotent import | P0 | NOT STARTED | 12 | T3.3 |
-| T6.2 | Normaliser and 10 checks | P0 | NOT STARTED | 18 | T6.1 |
-| T6.3 | Verification API and UI | P0 | NOT STARTED | 12 | T6.2 |
-| T6.4 | Verification audit events | P0 | NOT STARTED | 8 | T6.2 |
+| T6.1 | Adapter, import jobs, idempotent import | P0 | VERIFIED | 12 | T3.3 |
+| T6.2 | Normaliser and 10 checks | P0 | VERIFIED | 18 | T6.1 |
+| T6.3 | Verification API and UI | P0 | VERIFIED | 12 | T6.2 |
+| T6.4 | Verification audit events | P0 | VERIFIED | 8 | T6.2 |
 | T7.1 | Matcher and diff engine | P0 | NOT STARTED | 15 | T6.2 |
 | T7.2 | Exceptions: classes, assign, resolve | P0 | NOT STARTED | 10 | T7.1 |
 | T7.3 | Reconciliation UI side by side | P1 | NOT STARTED | 15 | T7.1 |
@@ -42,7 +42,7 @@
 NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-15 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3). Time tracking dropped at the user's request.
+19 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3, T6.1-T6.4). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -62,6 +62,11 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 - T5.2: Borrowers list: search, four filters, table >=640px, stacked cards below, loading/empty/error states, pagination 5/page; checked at 1280, 768 and 390 with no horizontal page scroll.
 - T5.3: Borrower 360 page: loans with separate source-reported and lender-confirmed balances (provisional label), EMI schedule, payments, verification, reconciliation, activity, recommendation, sources with last-sync and stale chip.
 
+- T6.1: SourceAdapter + SampleFileAdapter (records marked simulated); POST /api/v1/imports (type, size, schema, Idempotency-Key, 202, background task); GET /imports/{id} with inserted/duplicate/rejected and reasons; raw_payload kept byte-for-byte; unique (org, source, txn_ref) and (org, idempotency_key).
+- T6.2: normaliser (trim, uppercase UTR, Decimal to paise, UTC) and the 10 pure checks; 28 unit tests.
+- T6.3: POST /verification/run, GET /verification/{id}, GET /borrowers/{id}/verification, GET /transactions; Verification screen with real Run button, payments table, checks table. Seeded results: BRW-001/002/003 VERIFIED, BRW-004 PENDING_CONFIRMATION, BRW-005 DUPLICATE (both payments), BRW-006 STALE_DATA, bad UTR FAILED.
+- T6.4: every verification appends a verification_record and one audit VERIFY row (tested for each result). Backend suite 168 passed; testing agent iteration_4.json (158 + live 9/9, frontend all pass).
+
 ## Blocked Tasks
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
@@ -69,4 +74,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 5 done. Waiting for the Step 6 prompt; Step 6 ends with an approval checkpoint. Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Step 6 done. CHECKPOINT 2: waiting for the user to approve before Step 7. Checkpoints: stop for approval after Steps 3, 6, 9, 12.

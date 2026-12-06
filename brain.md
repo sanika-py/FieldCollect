@@ -150,12 +150,22 @@ Groups: `/auth/{login,refresh,logout,me}`; `/users`, `/roles`; `/borrowers`, `/b
 
 Rules: errors `{ "error": { "code", "message" } }`; pagination/sorting/filtering on lists; imports return 202 + job id; idempotency keys on imports and approvals; login/imports rate limited; correlation ID per request.
 
+Step 6 additions (all TESTED): `POST /api/v1/imports` (202), `GET /api/v1/imports`, `GET /api/v1/imports/{id}` (ADMIN, MANAGER); `GET /api/v1/transactions?borrower_id=&skip=&limit=` (any role, agents scoped); `POST /api/v1/verification/run` body `{borrower_id}` or `{txn_ids: [..<=50]}` (MANAGER, AGENT; ADMIN gets 403; agents get 404 outside their borrowers); `GET /api/v1/verification/{id}`; `GET /api/v1/borrowers/{id}/verification` (payments with their latest result, overall worst status). Result shape: `verification_id, txn_id, txn_ref, borrower_ref, loan_ref, status, checks[{name,passed,detail}], failed_checks[], source_refs[], verified_at, explanation, rule_version, is_simulated`. Error codes: IDEMPOTENCY_KEY_REQUIRED 400, INVALID_FILE 422, INVALID_SCHEMA 422, FILE_TOO_LARGE 413, SOURCE_NOT_SIMULATED 422, IDEMPOTENCY_CONFLICT 409. Borrower 360 `latest_verification` is now the worst latest result across payments.
+
 Step 5 additions (TESTED, iteration_3.json): `GET /api/v1/borrowers` now takes `q` (name, borrower ref, loan ref), `status`, `dpd_bucket` (0, 1-30, 31-60, 61-90, 90+), `verification`, `agent` (id or `unassigned`), `skip`, `limit`; returns items with masked phone, outstanding, last payment, verification status, DPD and agent, plus `total` and the agent list for non-agent roles. `GET /api/v1/borrowers/{id}` returns the 360 payload: profile (masked), loans with separate `source_reported` and `lender_confirmed` balances and a provisional flag, 12-row EMI schedule, payments, latest verification, reconciliation history, activities, latest recommendation or null, and sync blocks (`as_of`, freshness hours, per-source last sync). Out-of-scope reads return 404 (no existence leak). Invalid enum values return 422.
 
 ## 12. Verification Workflow
 Statuses (8, fixed): VERIFIED, PENDING_CONFIRMATION, MISMATCH, DUPLICATE, FAILED, STALE_DATA, MANUAL_REVIEW, UNVERIFIED.
 
 Module A, per transaction (10 checks, each a pure function, unit-testable): 1 load txn/source/borrower/loan; 2 normalise (trim, uppercase UTR, amount to paise, timestamp to UTC); 3 UTR format for the mode; 4 source registered/active/authorised (source down -> UNVERIFIED); 5 source status (pending -> PENDING_CONFIRMATION; failed/reversed -> FAILED); 6 duplicate on (source, UTR) and same amount+loan within 24h with a different UTR (-> DUPLICATE or MANUAL_REVIEW); 7 loan and borrower reference match; 8 freshness (source sync older than threshold, default 24h -> STALE_DATA); 9 evidence sufficiency (reference + status + timestamp present); 10 emit result with every check listed and write audit.
+
+**As built in Step 6 (TESTED).** Code: `app/integrations/{base,sample_file}.py`, `app/verification/{normalize,rules,engine}.py`, `app/services/{imports,transactions}.py`, `app/api/{transactions,verification}.py`, rule version `verify-v1`.
+The ten checks, in order, each a pure function returning `{name, passed, detail}`: `utr_format` (UPI/IMPS 12 digits, NACH `NACH`+11 digits, NEFT 16 chars, CASH_AT_BRANCH 6-20 alphanumerics), `source_registered_active`, `source_status`, `duplicate_check`, `loan_borrower_match`, `freshness` (source `last_sync_at` older than `FRESHNESS_HOURS`, evaluated on the demo clock), `evidence_sufficiency`, `amount_sanity` (0 < amount <= Rs 1 crore and <= loan principal), `timestamp_sanity` (not in the future, not older than 730 days), `source_availability`.
+Mapping of a failed check to a status candidate (the engine takes the highest by precedence): utr_format, amount_sanity -> FAILED; source_status -> PENDING_CONFIRMATION if the source says PENDING, else FAILED; duplicate_check -> DUPLICATE when the same UTR appears on another record in the organisation, MANUAL_REVIEW when only the same loan, amount and a time within 24 h appear under another UTR; loan_borrower_match -> MISMATCH; freshness -> STALE_DATA (UNVERIFIED if the source is unknown or never synced); source_registered_active, evidence_sufficiency, source_availability -> UNVERIFIED; timestamp_sanity -> MANUAL_REVIEW.
+Scope of VERIFIED: the payment record from the (simulated) source passed all ten checks. It does not confirm the lender ledger or the balance; that is reconciliation (Step 7). Verification never writes `ledger_entries` or any loan balance field (tested by snapshot before and after).
+Both seeded BRW-005 payments are DUPLICATE (symmetrical, deterministic). BRW-002's Rs 500 ledger difference is a Step 7 matter, so its payment is VERIFIED here.
+Import flow: `POST /api/v1/imports` (ADMIN or MANAGER; multipart `file` + `source_code`; header `Idempotency-Key` 8-100 chars). Checks before any job exists: key, non-empty, <= 1 MiB (413), .csv/.json only, parseable, <= 5000 records, CSV header has the 7 required columns (422), source exists in the organisation (404), source is simulated and not disabled (422). Same key + same file + same source replays the same job (202, `replayed: true`); same key with a different file or source is 409. The job is QUEUED, then processed by a FastAPI background task: each record is normalised (rejects: missing field, invalid amount, JSON float, unknown mode or status, timestamp without offset), inserted with `raw_payload` exactly as received, and counted inserted / duplicate (unique index) / rejected (reason report, first 200). A bad UTR is not rejected at import; it is stored and comes out FAILED at verification. Imports do not move a source's `last_sync_at` (a sample file must not make a source look fresh).
+Audit: import creation and completion (stage FETCH, `IMPORT_CREATED`, `IMPORT_COMPLETED`), each verification (stage VERIFY, event `VERIFY`, entity = the verification record id).
 
 Precedence when several apply (highest wins): FAILED > DUPLICATE > MISMATCH > STALE_DATA > UNVERIFIED > PENDING_CONFIRMATION > MANUAL_REVIEW > VERIFIED. VERIFIED requires every check to pass.
 
@@ -268,7 +278,7 @@ Names only. Actual names differ from the Build Book where the platform requires 
 - Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 15 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3). T3.3 became VERIFIED because the admin reset now runs live. Steps 4 and 5 finished; the next checkpoint is after Step 6.
+Mirrors `TASKS.md`. 19 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3, T6.1-T6.4). T3.3 became VERIFIED because the admin reset now runs live. Steps 4, 5 and 6 finished. CHECKPOINT 2 reached after Step 6; wait for approval.
 
 ## 21. Files Created and Modified
 Step 3 created:
@@ -337,6 +347,19 @@ One test flake found and fixed: `test_seed_reset_unauthenticated_is_401_and_chan
 
 Step 5 tests: full backend suite 106 passed; live read-only suite `tests/test_step5_live_borrowers.py` 14 passed (testing agent, iteration_3.json): search Asha gives BRW-001, DPD 31-60 gives BRW-003, agent sees only BRW-001..003 and gets 404 on others, Org A/B cross reads 404, unauthenticated 401, 360 loads for all six Org A borrowers.
 
+Step 6 tests: whole backend suite `168 passed, 7 warnings in 68.42s`. New: `tests/test_verification_rules.py` (28 passed: normaliser, each check pass and fail, UTR formats by mode, freshness boundary, duplicate exact vs similar, precedence) and `tests/test_verification_api.py` (11 passed: seeded statuses with 10 checks and one VERIFY audit row per result, re-run appends, no float anywhere, ledger and balance snapshot unchanged after import and verification, import counts 2 inserted / 1 duplicate / 1 rejected, raw_payload untouched including CSV whitespace, replay by key, new key inserts 0, key conflicts 409, every validation error, bad UTR FAILED from CSV and JSON, role and tenant isolation, source DOWN and never-synced, unique indexes). Testing agent (iteration_4.json): live suite `tests/test_step6_live_verification.py` 9/9 and frontend all pass.
+
+Check table, live, manager session (PASS/FAIL per check, order UTR, SRC, STAT, DUP, LOAN, FRESH, EVID, AMT, TIME, AVAIL):
+```
+BRW-001 412345678901     SRC-UPI-A      all PASS                                        VERIFIED
+BRW-002 523456789012     SRC-UPI-A      all PASS                                        VERIFIED
+BRW-003 303456789001     SRC-UPI-A      all PASS                                        VERIFIED
+BRW-004 NACH20261204004  SRC-NACH       STAT FAIL (source still pending)                PENDING_CONFIRMATION
+BRW-005 634567890123     SRC-UPI-A      DUP FAIL (same UTR on another record)           DUPLICATE
+BRW-005 634567890123     SRC-UPI-B      DUP FAIL (same UTR on another record)           DUPLICATE
+BRW-006 706789012345     SRC-BANK-STALE FRESH FAIL (synced 120 h ago, limit 24 h)       STALE_DATA
+```
+
 ## 24. Browser Verification
 Step 2 (screenshot tool, headless Chromium):
 - 1280 px: login, manager dashboard (7 links, role chip, Sign out all inside the capsule, no horizontal scroll), design-check page (15 chips, 3 button variants, 48 px heights).
@@ -356,6 +379,8 @@ Step 2 (screenshot tool, headless Chromium):
 - Not covered: the transient "Signing in..." state (too short to capture; the button is disabled and shows a spinner in code), keyboard-only walkthrough, 768 px and 1440 px.
 
 Step 5 browser checks (manager, then agent): list 5 rows + page 2, search, DPD, status-empty state, verification and agent filters, row click to 360, back, not-found state; 768 table uses compact columns (DPD days hidden below 1024); 390 uses stacked cards. A debounce race that reset pagination within 300 ms of mount was fixed.
+
+Step 6 browser checks (real clicks, manager then agent): ran verification on each of the six Org A borrowers from the Verification screen; chips, reasons and the Pass/Fail rows matched the table above; the agent saw only BRW-001..003; an admin has no Verification nav and `/verification` redirects to the dashboard. Layouts at 1280, 768 and 390: no horizontal page scroll; at 390 the payments and the ten checks are stacked cards; at 768 the payments table scrolls by about 12 px inside its card (cosmetic). The Borrower 360 Verification panel shows the worst result, readable check names and an "Open payment checks" link.
 
 ## 25. Deployment Status
 Not deployed. Options and limits (answers from the platform support agent; items marked UNKNOWN could not be confirmed):
@@ -398,6 +423,11 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 
 Step 5 known limits: list filtering and pagination run in Python over at most 5000 borrowers (fine for the synthetic demo, must move into Mongo queries before real volumes); the 768 px table is compact, names may wrap to two lines. Security findings SEC-001 to SEC-004 are still open.
 
+- B-021 (open, note): `verified_at` and the audit timestamp use the real clock, while freshness and the "synced" labels use the demo clock (DEMO_NOW 2026-12-05T10:00Z). Real time keeps re-runs ordered; in demo mode "Checked" can look later than the demo "now". Decide at Step 11 whether to freeze it.
+- B-022 (open, accepted): imports run as a FastAPI background task in the API process; a restart mid-import leaves the job RUNNING. The Build Book's separate queue is not built.
+- B-023 (open, minor): `load_context` loads up to 500 other payments per verified payment (fine for the demo, linear in volume). Import UI is not built (API only); the Admin screen in Step 10 gets it.
+- B-024 (note): the full backend suite calls the live admin reset (via `test_step4_live_auth`), so running it wipes verification records from the preview database; re-run verification afterwards to repopulate the screens.
+
 ## 27. Deferred Features
 Borrower portal, AI/NLP assistant and call transcription, predictive analytics, live lender/gateway integrations, scheduled syncs, mobile app, email/chat notifications, Postgres, Prometheus/Grafana, consent records, malware scanning of uploads.
 
@@ -405,7 +435,7 @@ Borrower portal, AI/NLP assistant and call transcription, predictive analytics, 
 Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Step 5 complete and tested. Next: Step 6 when the user sends the prompt. Do not start before then. Step 6 ends at an approval checkpoint.
+Step 6 complete and tested; CHECKPOINT 2 is open. Do not start Step 7 (reconciliation) until the user approves and sends the prompt.
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |
@@ -435,4 +465,7 @@ Step 5 complete and tested. Next: Step 6 when the user sends the prompt. Do not 
 | D-023 | 2026-12-06 | Added a `Sec-Fetch-Site` cross-site write guard and disabled CORS credentials while CORS_ORIGINS is `*`. | The preview edge rewrites the cookie to SameSite=None, removing the Lax protection the app asked for. |
 | D-024 | 2026-12-06 | Minimal `GET /api/v1/borrowers` and `/borrowers/{id}` built in Step 4. | The required tenant and agent-scope tests need a real endpoint; Step 5 extends it. |
 | D-025 | 2026-12-06 | No `/auth/refresh`; single 8 h session. | Not in the Step 4 spec; revisit with B-017. |
+| D-027 | 2026-12-06 | VERIFIED means "all ten source-side checks passed"; ledger agreement is reconciliation (Step 7). | Keeps Module A and Module B separate as in the Build Book; the verification screen says so in every VERIFIED explanation. |
+| D-028 | 2026-12-06 | Bad-UTR records are stored and verified FAILED, not rejected at import. | Import rejects only malformed records (schema, amount, timestamp); a wrong reference is a business finding that must appear in the audit trail. |
+| D-029 | 2026-12-06 | Sample-file imports never update `last_sync_at` and are refused for non-simulated sources. | A file upload must not make a source look fresh or pass as a real feed. |
 | D-026 | 2026-12-06 | Other-organisation and unassigned records return 404, not 403. | Does not reveal that a record exists. |

@@ -1,0 +1,40 @@
+{
+  "summary": "Step 6 (transaction ingestion and verification engine) tested end to end. Backend: the whole suite passed, 158/158 (38/38 for test_verification_rules + test_verification_api). A new live suite, tests/test_step6_live_verification.py, passed 9/9 against the public URL. It covers: seeded statuses for BRW-001..006 and BRW-B01, 10 checks on every result, one audit VERIFY row and one verification_record per verification, re-runs that append, no floats in any response, ledger_entries and loan_accounts unchanged, agent scope (404 outside BRW-001..003, including txn_ids), admin 403, unauthenticated 401, body validation 422, Org B isolation, every import validation code (400/422/413/404/403/401), JSON float and naive timestamps rejected, sample_upload.csv giving 2/1/1, a new key giving 0/3/1, same-key replay returning the same job_id with replayed=true, a changed file under the same key giving 409, and UTR 8123 coming out FAILED. Frontend at 1280/768/390 as manager, agent and admin: everything requested works. The borrower select lists 6 borrowers for the manager and 3 for the agent, the run summary appears, all chips match the expected statuses, BRW-005 shows two Duplicate payments, BRW-006 shows Stale data with a failed freshness check reading '120 h ago (limit 24 h)', timestamps read 'Checked ... IST', the Borrower 360 panel shows the worst result with a correct 'Open payment checks' link, and the borrowers list chips update after runs. An admin has no Verification nav and /verification redirects to /dashboard. There is no horizontal scroll at any width, tables turn into cards at 390, and there are no emoji. Two minor backend issues were found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/imports", "issue": "Reusing an Idempotency-Key with the same file but a different source_code (e.g. SRC-UPI-B) returns 202 replayed=true, and the response shows source_code=SRC-UPI-B even though the job belongs to SRC-UPI-A. Cause: services/imports.py create_import returns {**existing, 'source_code': source_code} and never compares existing.source_id. Fix: return 409 when source_id differs, or report the stored job's real source code."},
+      {"endpoint": "POST /api/v1/imports (raw_payload)", "issue": "raw_payload is not fully untouched for CSV files. _parse_csv in integrations/sample_file.py strips whitespace from every value before raw_payload is stored. For example, ' 670602676788 ' is stored as '670602676788'. Only case is preserved. If the specification means the bytes as received, store the unstripped row and trim only in normalize_record."},
+      {"endpoint": "tests/test_step3_live_readonly.py::test_counts", "issue": "This test depends on run order. It expects verification_records == 0 in the live DB, so it fails whenever verification has been run since the last seed reset. It passes only because test_step4_live_auth::test_seed_reset_rbac resets the live DB first. Running the full suite therefore silently resets the shared preview DB. Update the test to allow Step 6 rows."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Borrower 360 Verification panel", "issues": ["'Checks needing attention: source_status / duplicate_check' shows raw rule names. Reuse CHECK_LABELS from ChecksTable for readable labels."]},
+      {"screen": "Verification page", "issues": ["verified_at is wall-clock time (06 Dec 15:48 IST) while freshness and 'synced' use the frozen DEMO_NOW clock, so 'Checked' can look later than the demo 'now'. This is only cosmetic in demo mode.", "Two console 401s appear on every login page load (the pre-login session probe). They are harmless but noisy."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_step6_live_verification.py", "/app/test_reports/pytest/pytest_step6_all.xml", "/app/test_reports/pytest/pytest_step6_live.xml"],
+  "action_items": [
+    "Imports idempotency: reject (409) reuse of a key under a different source_code, or report the stored job's real source in the response",
+    "Decide whether raw_payload must keep the original CSV whitespace; if so, store the unstripped row",
+    "Make test_step3_live_readonly::test_counts tolerate verification_records > 0 (Step 6 writes them)",
+    "Optional: show human labels for failed_checks on the Borrower 360 Verification panel"
+  ],
+  "critical_code_review_comments": [
+    "engine.verify_transaction uses datetime.now() for verified_at while the checks use clock.now() (DEMO_NOW). This is inconsistent in demo mode.",
+    "Import uploads never update transaction_sources.last_sync_at, so freshness ignores fresh imports. This may be intended for the MVP.",
+    "load_context's 'others' query is capped at 500 and loads all txns sharing the loan_ref. That is fine for the MVP but is O(n) per transaction.",
+    "Idempotency lookup runs after file validation, so the same key with a different invalid file gets 422 rather than 409. This is acceptable."
+  ],
+  "updated_files": ["/app/backend/tests/test_step6_live_verification.py"],
+  "success_rate": {"backend": "100% (158/158 suite + 9/9 live)", "frontend": "100%"},
+  "test_credentials": "From /app/memory/test_credentials.md + SEED_PASSWORD_* in backend/.env (manager, agent, admin, manager.b)",
+  "seed_data_creation": "None. Running the full backend suite invokes POST /admin/seed/reset on the live preview DB (through the existing test_step4_live_auth) once per full run; this was done twice during this iteration. The live suite created TEST_ import jobs and transactions and deleted them by job id at the end. Payment_transactions is back to 8 and import_jobs to 2. The appended verification_records and audit rows (append-only) remain.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live Step 6 suite: tests/test_step6_live_verification.py (uses live_db_lock, cleans its imports by job id). The verification page has duplicate testids (table plus mobile cards), so use :visible. Admin is redirected from /verification to /dashboard. The full suite resets the live DB through the step4 test.",
+  "rca of the issue": "Idempotency source mismatch: create_import looks up the existing job by key only and overwrites source_code in the response with the request value."
+}

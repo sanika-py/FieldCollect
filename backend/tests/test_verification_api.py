@@ -118,6 +118,8 @@ def test_import_counts_rejections_idempotency_and_raw_payload(run_db, monkeypatc
             assert (second["records_inserted"], second["records_duplicate"], second["records_rejected"]) == (0, 3, 1) and await db.payment_transactions.count_documents({}) == count
             conflict = await upload(m, content=SAMPLE.read_bytes() + b"\n", key="key-sample-0001")
             assert conflict.status_code == 409 and conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
+            other_source = await upload(m, key="key-sample-0001", source="SRC-UPI-B")  # same key and file, different source
+            assert other_source.status_code == 409 and other_source.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
             listing = (await m.get(f"{BASE}/imports")).json()["items"]
             assert {j["id"] for j in listing} >= {job_id, again["job_id"]}
             assert await db.audit_logs.count_documents({"event_type": {"$in": ["IMPORT_CREATED", "IMPORT_COMPLETED"]}}) == 4
@@ -145,6 +147,21 @@ def test_import_validation_errors(run_db, monkeypatch):
             await db.transaction_sources.update_one({"code": "SRC-UPI-A"}, {"$set": {"is_simulated": False}})
             assert (await upload(m, key="key-val-000008")).json()["error"]["code"] == "SOURCE_NOT_SIMULATED"
             assert await db.import_jobs.count_documents({"idempotency_key": {"$regex": "^key-val"}}) == 0  # invalid uploads never create a job
+
+    run_db(body)
+
+
+def test_csv_raw_payload_keeps_original_whitespace(run_db, monkeypatch):
+    async def body(db):
+        await prepare(db, monkeypatch)
+        csv_text = b"txn_ref,loan_ref,borrower_ref,amount,mode,status,txn_at\n  670602676788 ,LN-1003,BRW-003, 6200.00 ,upi,success,2026-12-04T09:30:00+05:30\n"
+        async with client() as m:
+            await login(m, "manager")
+            job = (await upload(m, content=csv_text, key="key-whitespace-1")).json()
+            assert (await m.get(f"{BASE}/imports/{job['job_id']}")).json()["records_inserted"] == 1
+            doc = await db.payment_transactions.find_one({"txn_ref": "670602676788"})
+            assert doc["raw_payload"]["txn_ref"] == "  670602676788 " and doc["raw_payload"]["amount"] == " 6200.00 " and doc["raw_payload"]["mode"] == "upi"
+            assert doc["mode"] == "UPI" and doc["amount_paise"] == 620000
 
     run_db(body)
 

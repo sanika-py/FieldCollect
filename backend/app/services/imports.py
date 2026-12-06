@@ -62,8 +62,8 @@ async def create_import(db, actor: Actor, source_code: str, filename: str, conte
     digest = hashlib.sha256(content).hexdigest()
     existing = await repo.find_one("import_jobs", {"idempotency_key": key})
     if existing:
-        if existing.get("file_sha256") != digest:
-            raise AppError(409, "IDEMPOTENCY_CONFLICT", "This Idempotency-Key was already used with a different file.")
+        if existing.get("file_sha256") != digest or existing["source_id"] != source["id"]:
+            raise AppError(409, "IDEMPOTENCY_CONFLICT", "This Idempotency-Key was already used with a different file or source.")
         return {**existing, "source_code": source_code}, None, True
     now = datetime.now(timezone.utc)
     job = ImportJob(

@@ -65,14 +65,15 @@ def test_wrong_method_error_format():
 # ---- DB read-only ----
 EXPECTED = {"organizations": 2, "roles": 3, "users": 4, "borrowers": 7, "loan_accounts": 7, "emi_schedule": 84, "transaction_sources": 5,
             "import_jobs": 2, "payment_transactions": 8, "ledger_entries": 5, "recovery_cases": 3,
-            "verification_records": 0, "reconciliation_records": 0, "exceptions": 0, "recovery_recommendations": 0, "recovery_activities": 0}
+            "reconciliation_records": 0, "exceptions": 0, "recovery_recommendations": 0, "recovery_activities": 0}
 
 
 def test_counts(db):
     names = set(db.list_collection_names())
     for c in list(EXPECTED) + ["audit_logs"]:
         assert c in names, f"missing collection {c}"
-    actual = {c: db[c].count_documents({}) for c in EXPECTED}
+    actual = {c: db[c].count_documents({}) for c in EXPECTED}  # verification_records grow with every verification run (Step 6), so they are not pinned
+    assert "verification_records" in names
     assert actual == EXPECTED
     orgs = {o["code"]: o["id"] for o in db.organizations.find()}
     assert db.borrowers.count_documents({"organization_id": orgs["DEMO-A"]}) == 6
