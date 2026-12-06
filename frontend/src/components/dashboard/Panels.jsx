@@ -55,7 +55,7 @@ export const OperationalSummary = ({ d }) => {
       <dl className="divide-y">
         {rows.map(([key, label, value]) => <div key={key} data-testid={DASH.summaryRow(key)} className="flex items-center justify-between gap-3 py-2 text-small first:pt-0 last:pb-0"><dt className="text-mute">{label}</dt><dd className="font-medium text-ink">{value}</dd></div>)}
       </dl>
-      <p className="text-label text-mute">Balances are lender-confirmed. Sample data, as of {formatDateTime(d.as_of)}.</p>
+
     </article>
   );
 };

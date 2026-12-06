@@ -17,7 +17,7 @@ export default function Dashboard() {
   return (
     <section data-testid={DASH.page} className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 data-testid={DASH.greeting} className="text-h2 text-ink">Hello, {user?.full_name?.split(" ")[0] || "there"}</h1>
+        <h1 data-testid={DASH.greeting} className="text-h2 text-ink">Hello, {user?.full_name?.split(" ")[1] || user?.full_name?.split(" ")[0] || "there"}</h1>
         <div className="flex items-center gap-3">
           <PillButton data-testid={DASH.refresh} variant="secondary" onClick={() => refetch()} disabled={fetching}>
             {fetching ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}Refresh
