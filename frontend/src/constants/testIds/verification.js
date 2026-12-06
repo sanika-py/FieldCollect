@@ -2,6 +2,7 @@ export const VERIFY = {
   page: 'verification-page',
   borrowerSelect: 'verification-borrower-select',
   run: 'verification-run-button',
+  runError: 'verification-run-error',
   runSummary: 'verification-run-summary',
   overall: 'verification-overall-status',
   loading: 'verification-loading',

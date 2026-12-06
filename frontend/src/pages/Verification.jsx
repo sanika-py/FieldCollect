@@ -21,7 +21,7 @@ export default function Verification() {
   const [selected, setSelected] = useState(null);
   const [lastRun, setLastRun] = useState(null);
 
-  useEffect(() => { setSelected(null); setLastRun(null); }, [borrowerId]);
+  useEffect(() => { setSelected(null); setLastRun(null); run.reset(); }, [borrowerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const txns = data?.transactions || [];
   const current = txns.find((t) => t.id === selected) || txns.find((t) => t.verification) || txns[0];
   const onRun = () => run.mutate(undefined, { onSuccess: (out) => { setLastRun(out); setSelected(null); } });
@@ -62,7 +62,7 @@ export default function Verification() {
         </div>
       )}
       <div aria-live="polite">
-        {run.isError && <p role="alert" className="text-small text-ink">Verification could not be run. Try again.</p>}
+        {run.isError && <p data-testid={VERIFY.runError} role="alert" className="text-small text-ink">Verification could not be run. Try again.</p>}
         {lastRun && <p data-testid={VERIFY.runSummary} className="text-small text-ink">Ran {lastRun.count} {lastRun.count === 1 ? "check set" : "check sets"}: {summarise(lastRun.counts_by_status) || "no payments to verify"}.</p>}
       </div>
       {isLoading && <p data-testid={VERIFY.loading} role="status" className="flex items-center gap-3 text-body text-mute"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Loading payments…</p>}

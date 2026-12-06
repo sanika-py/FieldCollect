@@ -1,0 +1,27 @@
+{
+  "summary": "Checkpoint 2 (post Step 6) tested on the live preview with read-only requests only. No POST /verification/run, /imports or /admin/seed/reset was sent to the server; the run failure was simulated with route interception, which caught the POST in the browser. Isolated backend suite: 120 passed (live files excluded). New live GET-only suite: 4/4 passed. All six Org A borrowers have overall_status that matches the precedence rule over the per-payment statuses (BRW-001/002/003 VERIFIED 1/1, BRW-004 PENDING_CONFIRMATION 1/1, BRW-005 DUPLICATE 2/2 with two DUPLICATE payments, BRW-006 STALE_DATA 1/1). For each borrower, total, with_result and never_run are correct, the list's verification_status equals overall_status, and overall_verification from GET /borrowers/{id} equals the overall object. Frontend as manager: /verification success states match for BRW-001/004/005/006, including '<n> of <m> payments checked'. Borrower 360 shows the overall chip and '<n> of <m> payments have a verification result' (checked BRW-001/004/005/006). Borrower list chips match on both pages (BRW-006 is on page 2 because the page size is 5). Simulated failures: (a) borrower list 500 shows the error alert with no select, no empty state and no payments; Try again recovers after unroute. (b) per-borrower verification 500 shows 'Payments could not be loaded.' with no coverage or empty-payments UI and Run disabled; Try again recovers. (c) run 500 shows the alert, leaves the table and result panel unchanged and shows no run summary. At 390px, /verification (BRW-005, BRW-006) and Borrower 360 (BRW-001, BRW-005) have no horizontal scroll (scrollWidth 390).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Verification.jsx run error alert", "issue": "After a failed Run, the 'Verification could not be run. Try again.' alert stays visible when the user switches to another borrower. The mutation error state is not reset in the borrowerId effect, so the stale error appears next to the new borrower's results.", "selector": "[data-testid='verification-page'] [role='alert']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_step6b_live_overall_readonly.py", "/app/test_reports/pytest/pytest_iter5_isolated.xml", "/app/test_reports/pytest/pytest_iter5_live_readonly.xml"],
+  "action_items": [
+    "LOW: call run.reset() in the useEffect that runs on borrowerId change in Verification.jsx, so a run error from one borrower is not shown for another",
+    "LOW: add a data-testid to the run-error alert (e.g. verification-run-error) and to the overall chip in the Borrower 360 VerificationPanel (e.g. borrower-verification-overall-status) for stable testing"
+  ],
+  "critical_code_review_comments": [
+    "borrower.get_borrower_360 picks the latest record per payment two ways: records sorted by verified_at desc + setdefault (used for latest_verification), and _latest_status tuple comparison (used for overall). Both give the same result today; consider one helper to avoid drift.",
+    "transactions.borrower_verification fetches the borrower a second time without the agent scope after _loan_refs has already scoped it. This is safe because _loan_refs raises 404 first, but it is a redundant query.",
+    "Aggregation logic (aggregate.overall_status) is correct: an empty list gives UNVERIFIED/NO_PAYMENTS, payments never run count as UNVERIFIED, and min over the VERIFICATION_SEVERITY index applies the precedence."
+  ],
+  "updated_files": ["/app/backend/tests/test_step6b_live_overall_readonly.py"],
+  "success_rate": {"backend": "100%", "frontend": "97% (one low-severity stale-alert bug)"},
+  "seed_data_creation": "None. Live DB untouched (GET only; the run POST was intercepted in the browser and never reached the server).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Manager creds are in /app/memory/test_credentials.md and backend/.env. Org A borrower ids: BRW-001 3798426f-f51e-571e-b319-61e36ea60ddf, BRW-004 1572929c-e3bc-543a-ace0-c78997f8e02c, BRW-005 28b802b0-7de1-5504-a1f7-7666c5b7ea9b, BRW-006 9b50d462-58d5-5ff7-abc2-899f7fa1deb9. The borrowers list page size is 5, so BRW-006 is on page 2. The new read-only live test runs with: python -m pytest tests/test_step6b_live_overall_readonly.py -n0 (pytest.ini adds xdist). The 360 Verification panel chip has no dedicated testid; use [data-testid='panel-verification'] [data-testid^='status-chip-']."
+}
