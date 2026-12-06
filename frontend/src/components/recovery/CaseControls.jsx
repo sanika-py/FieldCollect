@@ -33,7 +33,7 @@ export const CaseControls = ({ c, manager }) => {
             : <PillButton data-testid={CASE.close} variant="secondary" onClick={() => send("status", { status: "CLOSED" })}>Close case</PillButton>}
         </div>
       )}
-      {c.status !== "CLOSED" && (
+      {c.status === "OPEN" && (
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-label text-mute">Escalate to a manager<input data-testid={CASE.escalateReason} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} className="h-control rounded-pill border bg-white px-5 text-small text-ink" placeholder="Why this needs a manager" /></label>
           <PillButton data-testid={CASE.escalate} variant="secondary" disabled={act.isPending} onClick={() => (reason.trim().length < 10 ? setProblem("Write a reason of at least 10 characters.") : send("escalate", { reason: reason.trim() }))}>Escalate</PillButton>

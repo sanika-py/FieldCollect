@@ -4,18 +4,22 @@ import { PillButton } from "@/components/common/PillButton";
 import { StatusChip } from "@/components/common/StatusChip";
 import { REC } from "@/constants/testIds";
 import { useAuth } from "@/context/AuthContext";
-import { useOpenCase } from "@/hooks/useRecovery";
+import { errorMessage } from "@/hooks/useExceptions";
+import { useAssignableAgents, useOpenCase } from "@/hooks/useRecovery";
 import { formatDateTime, formatPaise } from "@/utils/format";
 import { DecisionForm } from "./DecisionForm";
 import { APPROVAL, reasonText } from "./labels";
 
 const OVERRIDABLE = ["INVESTIGATE", "REVIEW", "REFRESH_DATA", "INSUFFICIENT_EVIDENCE"];
 
-export const RecommendationCard = ({ rec, compact = false }) => {
+export const RecommendationCard = ({ rec, compact = false, inCase = false }) => {
   const { user } = useAuth();
   const manager = user?.role === "MANAGER" || user?.role === "ADMIN";
   const [form, setForm] = useState(null);
   const openCase = useOpenCase();
+  const needsCase = manager && !rec.case_id;
+  const agents = useAssignableAgents(needsCase);
+  const [agentId, setAgentId] = useState("");
   const pending = rec.approval_state === "PENDING";
   const canOverride = rec.approval_state !== "OVERRIDDEN" && OVERRIDABLE.includes(rec.action) && !rec.decision;
   return (
@@ -43,12 +47,20 @@ export const RecommendationCard = ({ rec, compact = false }) => {
         </dl>
       )}
       <div className="flex flex-wrap gap-3">
-        {rec.case_id ? <PillButton as={Link} to={`/cases/${rec.case_id}`} variant="secondary">Open case</PillButton>
-          : manager && <PillButton data-testid={REC.openCase(rec.id)} variant="secondary" disabled={openCase.isPending} onClick={() => openCase.mutate(rec.loan_id)}>Create case</PillButton>}
+        {rec.case_id ? (!inCase && <PillButton as={Link} to={`/cases/${rec.case_id}`} variant="secondary">Open case</PillButton>)
+          : needsCase && (
+            <>
+              <select data-testid={REC.caseAgent(rec.id)} aria-label="Agent for the new case" value={agentId} onChange={(e) => setAgentId(e.target.value)} className="h-control rounded-pill border bg-white px-5 text-small text-ink">
+                <option value="">Assign an agent…</option>{(agents.data || []).map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
+              </select>
+              <PillButton data-testid={REC.openCase(rec.id)} variant="secondary" disabled={openCase.isPending || !agentId} onClick={() => openCase.mutate({ loan_id: rec.loan_id, agent_id: agentId })}>Create case</PillButton>
+            </>
+          )}
         {manager && pending && <PillButton data-testid={REC.approve(rec.id)} onClick={() => setForm("approve")}>{rec.action === "HOLD" ? "Release hold" : "Approve"}</PillButton>}
         {manager && pending && <PillButton data-testid={REC.reject(rec.id)} variant="secondary" onClick={() => setForm("reject")}>Reject</PillButton>}
         {manager && canOverride && <PillButton data-testid={REC.override(rec.id)} variant="secondary" onClick={() => setForm("override")}>Override with reason</PillButton>}
       </div>
+      {openCase.isError && <p data-testid={REC.caseError(rec.id)} role="alert" className="text-small text-ink">{errorMessage(openCase.error, "The case could not be created.")}</p>}
       {form && <DecisionForm rec={rec} kind={form} onDone={() => setForm(null)} />}
     </article>
   );

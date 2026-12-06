@@ -17,6 +17,8 @@ export const REC = {
   reject: (id) => `recommendation-reject-${id}`,
   override: (id) => `recommendation-override-${id}`,
   openCase: (id) => `recommendation-open-case-${id}`,
+  caseAgent: (id) => `recommendation-case-agent-${id}`,
+  caseError: (id) => `recommendation-case-error-${id}`,
   decisionForm: 'decision-form',
   decisionReason: 'decision-reason',
   decisionAction: 'decision-action',

@@ -141,3 +141,35 @@ def test_manager_case_lifecycle_and_tenant_isolation(run_db, monkeypatch):
             assert (await b.post(f"{BASE}/cases", json={"loan_id": loan_id})).status_code == 404
             assert (await b.get(f"{BASE}/cases")).json()["items"] == []
     run_db(body)
+
+
+def test_hardening_decisions_unique_escalate_once_and_activity_order(run_db, monkeypatch):
+    async def body(db):
+        await prepare(db, monkeypatch)
+        async with client() as m, client() as a:
+            await login(m, "manager")
+            await prime(m)
+            by, _ = await recs(m)
+            one = await m.post(f"{BASE}/recommendations/{by['BRW-001']['id']}/approve", json={})
+            assert one.status_code == 200
+            from app.core.indexes import INDEXES
+            from pymongo.errors import DuplicateKeyError
+            for spec in INDEXES["recommendation_decisions"]:
+                await db.recommendation_decisions.create_indexes([spec])
+            doc = await db.recommendation_decisions.find_one({"recommendation_id": by["BRW-001"]["id"]})
+            doc.pop("_id")
+            with pytest.raises(DuplicateKeyError):
+                await db.recommendation_decisions.insert_one({**doc, "id": "other"})
+            assert by["BRW-003"]["label"] == "Eligible for authorised follow-up"
+            await login(a, "agent")
+            cases = {c["borrower_ref"]: c["id"] for c in (await a.get(f"{BASE}/cases")).json()["items"]}
+            c3 = cases["BRW-003"]
+            for text in ("first", "second", "third"):
+                assert (await a.post(f"{BASE}/cases/{c3}/activities", json={"type": "NOTE", "note": text})).status_code == 201
+            assert (await a.post(f"{BASE}/cases/{c3}/escalate", json={"reason": "Borrower disputes the amount"})).status_code == 200
+            again = await a.post(f"{BASE}/cases/{c3}/escalate", json={"reason": "Borrower disputes the amount"})
+            assert again.status_code == 409 and again.json()["error"]["code"] == "ALREADY_ESCALATED"
+            acts = (await a.get(f"{BASE}/cases/{c3}")).json()["activities"]
+            assert [x.get("note") for x in acts] == ["Borrower disputes the amount", "third", "second", "first"]
+            assert len({x["at"] for x in acts}) == 4
+    run_db(body)

@@ -24,7 +24,7 @@ export default function CaseDetail() {
         <h1 className="text-h2 text-ink">{c.borrower_name}</h1>
         <p data-testid={CASE.status} className="text-body text-mute">{c.borrower_ref} · {c.loan_ref} · status {c.status.toLowerCase()} · priority {c.priority.toLowerCase()} · follow-up {formatDateTime(c.next_follow_up_at)}</p>
       </div>
-      {c.recommendation ? <RecommendationCard rec={c.recommendation} /> : <p className="text-small text-mute">No recommendation yet for this account.</p>}
+      {c.recommendation ? <RecommendationCard rec={c.recommendation} inCase /> : <p className="text-small text-mute">No recommendation yet for this account.</p>}
       <div data-testid={CASE.checklist} className="space-y-3 rounded-card border bg-surface p-5">
         <h3 className="text-h3 text-ink">Before you contact the borrower</h3>
         <ul className="space-y-2">{c.checklist.map((i) => <li key={i.key} className="flex items-start gap-2 text-small text-ink"><CheckSquare size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{i.label}</li>)}</ul>

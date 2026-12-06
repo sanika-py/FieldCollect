@@ -20,7 +20,7 @@ const useAction = (fn) => {
 
 export const useRunRecommendations = () => useAction(async () => (await api.post("/v1/recommendations/run", {})).data);
 export const useDecide = (id) => useAction(async ({ kind, ...body }) => (await api.post(`/v1/recommendations/${id}/${kind}`, body)).data);
-export const useOpenCase = () => useAction(async (loan_id) => (await api.post("/v1/cases", { loan_id })).data);
+export const useOpenCase = () => useAction(async (body) => (await api.post("/v1/cases", body)).data);
 export const useCaseAction = (id) => useAction(async ({ path, body }) => (await api.post(`/v1/cases/${id}/${path}`, body)).data);
 export const useAssignableAgents = (enabled) =>
   useQuery({ queryKey: ["assignees"], queryFn: async () => (await api.get("/v1/exceptions/assignees")).data.items.filter((u) => u.role === "AGENT"), enabled });

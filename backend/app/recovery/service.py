@@ -1,6 +1,8 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
+
+from pymongo.errors import DuplicateKeyError
 
 from app.audit.logger import log_event
 from app.core import clock
@@ -50,7 +52,7 @@ def _present(rec: dict, loan: dict, decision: Optional[dict], case: Optional[dic
     allowed = not overridden and ((rec["action_enum"] == "PROCEED" and state in ("NOT_REQUIRED", "APPROVED")) or (rec["action_enum"] == "HOLD" and state == "APPROVED"))
     return {
         "id": rec["id"], "loan_id": loan["id"], "loan_ref": loan["loan_ref"], "borrower_id": b["id"], "borrower_ref": b["borrower_ref"], "borrower_name": b["full_name"],
-        "action": rec["action_enum"], "label": LABELS[rec["action_enum"]], "effective_action": decision["override_action"] if overridden else rec["action_enum"],
+        "action": rec["action_enum"], "label": "Promise to pay pending" if "PROMISE_PENDING" in rec["reason_codes"] and not overridden else LABELS[decision["override_action"] if overridden else rec["action_enum"]], "effective_action": decision["override_action"] if overridden else rec["action_enum"],
         "reason_codes": rec["reason_codes"], "evidence_refs": rec["evidence_refs"], "source_records": d.get("source_records", []), "unresolved": d.get("unresolved", []),
         "data_fresh_as_of": rec["data_fresh_as_of"], "rule_version": rec["rule_version"], "rule": d.get("rule"), "change_conditions": rec["change_conditions"],
         "requires_approval": rec["requires_approval"], "approval_state": state, "decision": decision, "contact_allowed": allowed, "priority_score": d.get("priority_score"),
@@ -111,7 +113,10 @@ async def decide(db, actor: Actor, rec_id: str, decision: str, reason: str, over
     now = datetime.now(timezone.utc)
     doc = RecommendationDecision(id=str(uuid.uuid4()), created_at=now, updated_at=now, organization_id=actor.organization_id, recommendation_id=rec_id, loan_id=rec["loan_id"],
                                  decision=decision, reason=reason, override_action=override_action, by=actor.user_id, at=now).model_dump()
-    await repo.insert("recommendation_decisions", doc)
+    try:
+        await repo.insert("recommendation_decisions", doc)
+    except DuplicateKeyError:
+        raise AppError(409, "ALREADY_DECIDED", "This recommendation already has a decision")
     await log_event(db, actor, "ACT", f"RECOMMENDATION_{decision}", "recovery_recommendation", rec_id, {"action": rec["action_enum"], "approval_state": "PENDING" if rec["requires_approval"] else "NOT_REQUIRED"},
                     {"decision": decision, "reason": reason, "override_action": override_action, "rule_version": rec["rule_version"]})
     return {"recommendation_id": rec_id, "decision": decision, "override_action": override_action, "by": actor.user_id}
@@ -122,6 +127,10 @@ async def _case(repo: TenantRepo, actor: Actor, case_id: str) -> dict:
     if not case or (actor.role == "AGENT" and case["agent_id"] != actor.user_id):
         raise NOT_FOUND
     return case
+
+
+async def _next_at(repo: TenantRepo, case_id: str) -> datetime:
+    return clock.now() + timedelta(milliseconds=await repo.count("recovery_activities", {"case_id": case_id}))
 
 
 async def _case_row(repo: TenantRepo, case: dict) -> dict:
@@ -139,7 +148,7 @@ async def list_cases(db, actor: Actor, status: Optional[str]) -> dict:
     flt: dict = {"agent_id": actor.user_id} if actor.role == "AGENT" else {}
     if status:
         flt["status"] = status
-    cases = await repo.find("recovery_cases", flt, sort=[("next_follow_up_at", 1)], limit=200)
+    cases = await repo.find("recovery_cases", flt, sort=[("next_follow_up_at", 1), ("id", 1)], limit=200)
     return {"items": [await _case_row(repo, c) for c in cases]}
 
 
@@ -178,8 +187,11 @@ async def update_case(db, actor: Actor, case_id: str, event: str, fields: dict) 
         loan = await repo.find_one("loan_accounts", {"id": case["loan_id"]})
         await repo.update_one("borrowers", {"id": loan["borrower_id"]}, {"assigned_agent_id": fields["agent_id"]})
     if event == "CASE_ESCALATED":
-        await repo.insert("recovery_activities", RecoveryActivity(id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc), updated_at=datetime.now(timezone.utc), organization_id=actor.organization_id, case_id=case_id,
-                          type="ESCALATION_REQUEST", outcome="ESCALATED", note=fields.pop("reason"), promised_amount_paise=None, promised_date=None, at=datetime.now(timezone.utc), by=actor.user_id).model_dump())
+        if case["status"] == "ESCALATED":
+            raise AppError(409, "ALREADY_ESCALATED", "This case is already escalated")
+        stamp = datetime.now(timezone.utc)
+        await repo.insert("recovery_activities", RecoveryActivity(id=str(uuid.uuid4()), created_at=stamp, updated_at=stamp, organization_id=actor.organization_id, case_id=case_id,
+                          type="ESCALATION_REQUEST", outcome="ESCALATED", note=fields.pop("reason"), promised_amount_paise=None, promised_date=None, at=await _next_at(repo, case_id), by=actor.user_id).model_dump())
         fields = {"status": "ESCALATED"}
     await repo.update_one("recovery_cases", {"id": case_id}, fields)
     await log_event(db, actor, "ACT", event, "recovery_case", case_id, {k: case.get(k) for k in fields}, fields)
@@ -208,7 +220,7 @@ async def add_activity(db, actor: Actor, case_id: str, type_: str, outcome: str,
             raise AppError(409, "RECOVERY_NOT_ALLOWED", "Contact is not allowed: the latest recommendation is not an approved PROCEED or released HOLD")
     now = datetime.now(timezone.utc)
     doc = RecoveryActivity(id=str(uuid.uuid4()), created_at=now, updated_at=now, organization_id=actor.organization_id, case_id=case_id, type=type_, outcome=outcome, note=note,
-                           promised_amount_paise=paise, promised_date=promised_date if paise else None, at=clock.now(), by=actor.user_id).model_dump()
+                           promised_amount_paise=paise, promised_date=promised_date if paise else None, at=await _next_at(repo, case_id), by=actor.user_id).model_dump()
     await repo.insert("recovery_activities", doc)
     await log_event(db, actor, "ACT", f"ACTIVITY_{type_}", "recovery_activity", doc["id"], None, {"case_id": case_id, "outcome": outcome, "promised_amount_paise": paise, "promised_date": doc["promised_date"]})
     if type_ == "PROMISE_TO_PAY":
