@@ -1,11 +1,13 @@
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.3.0"
+DEMO_NOW = datetime(2026, 12, 5, 10, 0, 0, tzinfo=timezone.utc)
 
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]

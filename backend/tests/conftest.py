@@ -1,0 +1,40 @@
+import asyncio
+import os
+
+import pytest
+from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import MongoClient
+
+from app.core.config import MONGO_URL
+from app.core.indexes import INDEXES
+
+PASSWORDS = {"SEED_PASSWORD_MANAGER": "test-manager-pw", "SEED_PASSWORD_AGENT": "test-agent-pw", "SEED_PASSWORD_ADMIN": "test-admin-pw"}
+TEST_DB = f"fc_test_{os.environ.get('PYTEST_XDIST_WORKER', 'main')}"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _drop_test_db_when_finished():
+    yield
+    assert TEST_DB.startswith("fc_test_")
+    MongoClient(MONGO_URL).drop_database(TEST_DB)  # one throwaway test database per worker, never the app database
+
+
+@pytest.fixture
+def run_db():
+    """Runs an async test body against this worker's throwaway test database, emptied first."""
+
+    def runner(body):
+        async def wrapped():
+            assert TEST_DB.startswith("fc_test_")
+            client = AsyncIOMotorClient(MONGO_URL, tz_aware=True)
+            try:
+                db = client[TEST_DB]
+                for name in INDEXES:
+                    await db[name].delete_many({})
+                return await body(db)
+            finally:
+                client.close()
+
+        return asyncio.run(wrapped())
+
+    return runner
