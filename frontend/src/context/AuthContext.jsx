@@ -10,7 +10,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let active = true;
     api
-      .get("/v1/auth/me")
+      .get("/v1/auth/session")
       .then((response) => active && setUser(response.data.user))
       .catch(() => active && setUser(null))
       .finally(() => active && setLoading(false));

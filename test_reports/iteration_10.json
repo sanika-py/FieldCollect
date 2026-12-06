@@ -1,0 +1,90 @@
+{
+  "summary": "Step 9 retest, run through the public URL. 7 of the 10 fixes are confirmed. Two are still not fixed: the recharts width(-1) warning and the clipped Y-axis label. Fix 9 works for new resets only; the 18 older rows still expose the org-A admin id. BACKEND: test_step9_live_dashboard_audit.py passed 13/13, the isolated test_admin_reset.py passed 6/6, and the new test_step9b_live_retest.py passed 3/3. Org B's newest SEED_RESET row (14:11Z) has actor_id 'system' and role SYSTEM. The 18 older org-B SEED_RESET rows (09:19Z to 13:55Z) still carry the org-A admin id 5e2b14fd, because the audit log is append-only. Org B's audit/filters lists no org-A user. recent_verifications now has a unique txn_id on all 6 items, including the two items that share txn_ref 634567890123. BROWSER: Fix 1 PASS: 'Case updated.' shows after Set follow-up, Close, Reopen (manager) and Escalate (agent). Fix 2 PASS: the exception assign select lists agent and manager; moving to the case by SPA navigation, the case select lists only 'Demo Agent A'. Fix 3 PASS: 6 recent-link test ids, all unique, and no duplicate-key error. Fix 4 PASS: Tab focuses shell-skip-link, and Enter makes document.activeElement MAIN#main. Fix 5 PARTIAL: the tooltip label and items are ink rgb(21,21,21). BUT the recharts width(-1) warning still logs 2 times on every dashboard load, as manager and admin at both 1280 and 390. The Y-axis label is still clipped at the top: its top edge sits 9px above the SVG at both widths, and the screenshot shows 'Payment volume (' with the ₹ cut off. It no longer overlaps the ticks. Fix 6 PASS: with summary blocked the error state appears in 1.3s, and Try again recovers to 3 KPI cards. Fix 7 PASS: the dialog reads 'Release this hold?' with 'Yes, release hold' and 'Go back'; I cancelled it. Fix 8 PASS: the browser is in UTC; entering 2026-12-07 16:45 shows '07 Dec 2026, 16:45 IST' and the API stores 11:15Z. I restored 2026-12-06 15:30 IST (10:00Z). Fix 10 PASS: the nav matches the corrected checklist (M has 7 links, Ad has dashboard, borrowers, reconciliation, audit and admin, A has borrowers, verification, recommendations and cases). Brand link: M and Ad go to /dashboard, A goes to /borrowers. Console sweep over 11 screens x 3 roles x 1280/390: clean apart from the recharts warning (every dashboard view, including redirects to /dashboard) and two or three 'Failed to load resource 401' errors on /login from the pre-login session probe. No horizontal scroll on dashboard, audit or case detail at 390, 768, 1280 or 1440.",
+  "data_changes_made_by_this_run": [
+    "Case f9571f3b (BRW-001): follow-up set to 06 Dec 15:30 IST (same as the seed), then 07 Dec 16:45 IST, then restored to 2026-12-06T10:00Z. Closed then reopened by the manager (now OPEN).",
+    "Case f9571f3b (BRW-001): the agent escalated it with the reason 'TEST_ borrower disputes the EMI amount, needs manager review'. This added one ESCALATION_REQUEST activity and set the status to ESCALATED. The UI has no Reopen for an ESCALATED case, so I restored OPEN with POST /api/v1/cases/f9571f3b.../status {status: OPEN} as the manager. The escalation activity and its audit rows remain because they are append-only.",
+    "New case 888b7c4f-cad9-4789-b9f1-84a3a756a833 for BRW-004 / LN-1004, assigned to Demo Agent A, created from the recommendations Create case button. It is OPEN with no follow-up. It cannot be deleted.",
+    "Exception cd7fa09d-0153-4ec7-96f0-4cee122650a3 (STALE_SOURCE, BRW-006) was assigned to Demo Agent A, and its status went from OPEN to ASSIGNED.",
+    "Run verification (manager, BRW-001): 'Ran 1 check set: 1 Verified.'",
+    "Run reconciliation: 'Reconciled 7 payments: 0 new exceptions, 4 already open, 0 already resolved.'",
+    "Refresh recommendations: '6 new, 0 unchanged'. The recommendation ids changed; BRW-004 is now 96a20bf3...",
+    "I did not run an admin seed reset."
+  ],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/v1/audit (org B)", "issue": "Fix 9 applies only to new rows. The 18 older SEED_RESET rows in org B still carry actor_id 5e2b14fd (the org-A admin) with role ADMIN. The audit log is append-only, so to stop exposing it, redact on read: when the actor is not in the caller's org, return actor_id 'system' / role SYSTEM. Also, the SEED_RESET 'after' still includes requested_from_organization (the org-A organization id), which org B can see under Show details."},
+      {"endpoint": "tests/test_admin_reset.py", "issue": "The isolated test counts org-B SEED_RESET rows but never asserts that their actor is {user_id: 'system', role: 'SYSTEM'}, so fix 9 has no regression guard."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VolumeChart (ResponsiveContainer, recharts 3.6.0)", "issue": "Not fixed. 'The width(-1) and height(-1) of chart should be greater than 0' still logs 2 times on every dashboard load (manager and admin, 1280 and 390). minWidth={0} does not suppress it: recharts 3 warns on the initial -1 size before measuring. Add initialDimension={{ width: 1, height: 1 }} (or a width/height from a measured ref) to ResponsiveContainer.", "selector": "[data-testid='volume-chart']", "priority": "LOW"},
+      {"component": "VolumeChart Y-axis label", "issue": "Not fixed. The rotated 'Payment volume (₹)' label is still clipped at the top. Its bounding box top is 9px above the SVG top at both 1280 and 390, so the visible text is 'Payment volume (' with the ₹ cut off. The label starts at the plot's vertical midpoint and runs upward, as if text-anchor were not middle. Set label textAnchor 'middle' (for example label={{..., style:{textAnchor:'middle'}}}) or give a larger top margin. It no longer overlaps the ticks.", "selector": "[data-testid='volume-chart'] svg text", "priority": "LOW"},
+      {"component": "CaseControls for an ESCALATED case", "issue": "When an agent escalates, the status becomes ESCALATED. The manager then sees only 'Close case'; there is no Reopen or de-escalate control, because the code checks c.status === 'CLOSED'. To take the case back to OPEN the manager must close it and then reopen it, or use the API. Consider showing 'Reopen case' (status OPEN) for ESCALATED too.", "selector": "[data-testid='case-close-button']", "priority": "MEDIUM"},
+      {"component": "Audit row for a system actor", "issue": "The new SYSTEM rows render as 'by unknown (system, stage admin)'. Show 'System' when actor_role is SYSTEM.", "selector": "[data-testid^='audit-row-']", "priority": "LOW"},
+      {"component": "Login page console", "issue": "Each /login visit logs 2 or 3 'Failed to load resource: 401' console errors from the pre-login session probe. It works, but it breaks the 'no console errors' requirement. Consider having the probe return 200 {user:null}, or silence it.", "selector": "/login", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Admin route guard", "issue": "Admin is redirected from /cases, /recommendations and /verification to /dashboard, but can open /cases/<id> directly (it renders the case detail with manager controls). The guards are inconsistent: either allow admin on /cases or guard /cases/:id the same way.", "affected_selectors": ["[data-testid='case-detail-page']"]}
+    ],
+    "design_issues": [
+      {"screen": "Admin", "issues": ["It is still a placeholder: 'Not built yet... Planned for Step 9' while this is Step 9."]},
+      {"screen": "Recommendations at 390", "issues": ["The action chip (for example 'Proceed') sits centred on its own line between the header and the approval text, while the reason line sits left-aligned below it, so the alignment is inconsistent."]}
+    ]
+  },
+  "control_checklist_results": {
+    "Shell: Skip link moves focus to main": "PASS (activeElement MAIN#main)",
+    "Shell: Brand link goes to role home": "PASS (M and Ad to /dashboard, A to /borrowers)",
+    "Shell: Nav links per role": "PASS (M 7; Ad dashboard, borrowers, reconciliation, audit, admin; A borrowers, verification, recommendations, cases)",
+    "Shell: Mobile menu opens/closes, Escape closes at 390": "PASS",
+    "Shell: Sign out ends session and returns to login": "PASS",
+    "Login: inputs, Sign in, error on wrong password": "PASS (sign-in for 4 users; the wrong-password case was not re-run here, it passed in iteration 9)",
+    "Dashboard: Refresh refetches": "PASS (iteration 9; not re-run)",
+    "Dashboard: Profile chip": "PASS ('Demo Manager A · manager')",
+    "Dashboard: Three KPI cards only; chip/sparkline rules": "PASS (3 cards: 2/4/1, no chip, sparkline only on verified)",
+    "Dashboard: Volume chart legend, axis labels, range label": "FAIL (the Y label is still clipped at the top; the legend and range label are fine)",
+    "Dashboard: Attention links": "PASS (iteration 9)",
+    "Dashboard: Recent verification links": "PASS (6 unique recent-link-<txn_id>)",
+    "Dashboard: Retry on error state": "PASS (error after 1.3s, recovers)",
+    "Audit: filters, Clear, details toggle, Show more, states": "PASS (event filter re-checked as manager.b: 19 SEED_RESET rows; the rest passed in iteration 9)",
+    "Borrowers and Borrower 360": "PASS (loads, no console errors, no horizontal scroll; not re-exercised in depth)",
+    "Verification: borrower select, Run verification, result list": "PASS (real run on BRW-001: 'Ran 1 check set: 1 Verified.')",
+    "Reconciliation: Run, filters, Clear": "PASS (real run: 7 payments, 0 new, 4 open)",
+    "Reconciliation: detail, Assign, Resolve dialog": "PASS (exception cd7fa09d assigned to Demo Agent A, status OPEN to ASSIGNED; Resolve dialog passed in iteration 9)",
+    "Recommendations: Refresh, filter": "PASS (real refresh: '6 new, 0 unchanged')",
+    "Recommendations M: decision forms and dialogs": "PASS (the release-hold dialog now reads 'Yes, release hold'; cancelled)",
+    "Recommendations M: agent select + Create case; Open case": "PASS (BRW-004: disabled until an agent is picked; options list only 'Demo Agent A'; creating made case 888b7c4f; the card then shows 'Open case' with no error)",
+    "Recommendations A: no approve/reject/override/create": "PASS (iteration 9)",
+    "Cases: row or card opens case page": "PASS",
+    "Cases: activity, follow-up, assign, close/reopen, escalate": "PASS with one gap. 'Case updated.' shows after follow-up, close, reopen and escalate; the follow-up is read as IST. Assign could not be submitted because org A has only 1 agent, so the button stays disabled and 'Case updated.' after assign is NOT verified in the UI. Escalated cases have no Reopen.",
+    "Cases: checklist and no-messages note": "PASS",
+    "A11y: focus ring": "PASS (iteration 9)",
+    "A11y: contrast >= 4.5": "PASS (the tooltip is now ink)",
+    "A11y: no horizontal scroll at 390/768/1280/1440": "PASS (dashboard, audit, case detail at all 4 widths; every screen and role at 1280 and 390)"
+  },
+  "screenshots_dir": "/app/test_reports/step9_screens/",
+  "screenshots": ["dashboard_390.jpeg", "dashboard_1280.jpeg", "audit_390.jpeg", "audit_1280.jpeg", "recommendations_390.jpeg", "recommendations_1280.jpeg", "cases_390.jpeg", "cases_1280.jpeg", "rec_brw004_after_create.jpg"],
+  "test_report_links": ["/app/backend/tests/test_step9b_live_retest.py", "/app/backend/tests/test_step9_live_dashboard_audit.py", "/app/backend/tests/test_admin_reset.py", "/app/test_reports/pytest/step9b_retest.xml", "/app/test_reports/pytest/step9b_live.xml"],
+  "action_items": [
+    "VolumeChart: add initialDimension={{width:1,height:1}} (or render with a measured width) to remove the recharts width(-1) warning, which still logs 2 times per dashboard load",
+    "VolumeChart: fix the clipped Y-axis label (textAnchor middle on the rotated label, or more top margin); it still reads 'Payment volume ('",
+    "CaseControls: give managers a Reopen (status OPEN) control for ESCALATED cases",
+    "Audit API: redact actor_id/role on read when the actor is not in the caller's org (18 older org-B SEED_RESET rows still expose the org-A admin id), and drop requested_from_organization from the org-B 'after' payload",
+    "Audit UI: render a SYSTEM actor as 'System', not 'unknown'",
+    "test_admin_reset.py: assert the org-B SEED_RESET actor is {user_id:'system', role:'SYSTEM'}",
+    "Optional: silence the 401 console errors from the pre-login session probe; align the admin guard for /cases/:id; build or relabel the Admin placeholder"
+  ],
+  "critical_code_review_comments": [
+    "CaseControls: the 'agent' state is initialised from c.agent_id once. Now that the component no longer remounts, an assign made elsewhere (another tab, refetch) leaves 'agent' stale. Harmless today, but sync it with useEffect on c.agent_id.",
+    "CaseControls: the follow-up conversion new Date(`${follow}:00+05:30`) is correct for datetime-local values without seconds. If a browser ever supplies seconds (step attribute), the string becomes HH:MM:SS:00+05:30, which is invalid. Guard it with a slice(0,16).",
+    "admin.py: the system Actor('system','SYSTEM',org) is correct for new rows, but the 'after' payload still embeds requested_from_organization."
+  ],
+  "updated_files": ["/app/backend/tests/test_step9b_live_retest.py"],
+  "success_rate": {"backend": "100% (22/22 tests; 1 data-hygiene issue on the 18 older rows)", "frontend": "~88% (fixes 1,2,3,4,6,7,8,10 pass; 5 partial; 9 UI shows 'unknown')"},
+  "seed_data_creation": "No seed or reset was run. Real writes are listed in data_changes_made_by_this_run: case 888b7c4f for BRW-004, exception cd7fa09d assigned, an escalation activity on BRW-001 (status restored to OPEN), and new recommendation ids.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Org A has only one AGENT, so the case Assign button cannot be enabled in the UI (assign success is untestable without a second agent). Case f9571f3b (BRW-001) now has one TEST_ escalation activity. Case 888b7c4f (BRW-004) was created by this run. Exception cd7fa09d is ASSIGNED. Browser timezone in automation is UTC. Screenshots saved by browser_automation land in /root/.emergent/automation_output/<run>/app/... and must be copied into /app/test_reports/step9_screens/. Run pytest with -n0 when using -s.",
+  "rca of the issue": "Recharts warning: recharts 3 ResponsiveContainer starts at -1x-1 and warns before ResizeObserver fires, and minWidth does not change that initial state; initialDimension does. Y label: the YAxis label uses position insideLeft with angle -90, but the text anchor makes it extend from the midpoint upward past the SVG top. Org-B leak: fix 9 changed only the write path; the older rows are immutable."
+}

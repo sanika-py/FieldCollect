@@ -32,6 +32,16 @@ async def logout(request: Request, response: Response):
     return {"status": "signed_out"}
 
 
+@router.get("/session")
+async def session(request: Request):
+    try:
+        actor = await current_user(request)
+    except AppError:
+        return {"user": None}
+    user = await database.db.users.find_one({"organization_id": actor.organization_id, "id": actor.user_id}, {"_id": 0})
+    return {"user": public_user(user) if user else None}
+
+
 @router.get("/me")
 async def me(actor: Actor = Depends(current_user)):
     user = await database.db.users.find_one({"organization_id": actor.organization_id, "id": actor.user_id}, {"_id": 0})

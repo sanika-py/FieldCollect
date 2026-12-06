@@ -28,9 +28,8 @@ export const CaseControls = ({ c, manager }) => {
             <select data-testid={CASE.assign} value={agent} onChange={(e) => setAgent(e.target.value)} className={FIELD}>{(agents.data || []).map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}</select>
           </label>
           <PillButton data-testid={CASE.assignSave} variant="secondary" disabled={agent === c.agent_id || act.isPending} onClick={() => send("assign", { agent_id: agent })}>Assign</PillButton>
-          {c.status === "CLOSED"
-            ? <PillButton data-testid={CASE.reopen} variant="secondary" onClick={() => send("status", { status: "OPEN" })}>Reopen case</PillButton>
-            : <PillButton data-testid={CASE.close} variant="secondary" onClick={() => send("status", { status: "CLOSED" })}>Close case</PillButton>}
+          {c.status !== "OPEN" && <PillButton data-testid={CASE.reopen} variant="secondary" onClick={() => send("status", { status: "OPEN" })}>Reopen case</PillButton>}
+          {c.status !== "CLOSED" && <PillButton data-testid={CASE.close} variant="secondary" onClick={() => send("status", { status: "CLOSED" })}>Close case</PillButton>}
         </div>
       )}
       {c.status === "OPEN" && (

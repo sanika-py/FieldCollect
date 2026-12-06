@@ -111,8 +111,13 @@ async def audit_list(db, actor: Actor, event_type: Optional[str], entity_type: O
     total = await repo.count("audit_logs", flt)
     rows = await repo.find("audit_logs", flt, sort=[("at", -1), ("id", 1)], skip=skip, limit=limit)
     names = {u["id"]: u["full_name"] for u in await repo.find("users", limit=200, projection={"_id": 0, "id": 1, "full_name": 1})}
-    items = [{"id": r["id"], "at": r["at"], "event_type": r["event_type"], "stage": r["stage"], "entity_type": r["entity_type"], "entity_id": r["entity_id"], "actor_id": r["actor"].get("user_id"),
-              "actor_name": names.get(r["actor"].get("user_id")), "actor_role": r["actor"].get("role"), "before": r.get("before"), "after": r.get("after")} for r in rows]
+    def clean(r: dict) -> dict:
+        uid, own = r["actor"].get("user_id"), r["actor"].get("user_id") in names
+        after = {k: v for k, v in (r.get("after") or {}).items() if k != "requested_from_organization" or v == actor.organization_id} if r.get("after") else r.get("after")
+        who = (uid, names[uid], r["actor"].get("role")) if own else ("system", "System", "SYSTEM")
+        return {"id": r["id"], "at": r["at"], "event_type": r["event_type"], "stage": r["stage"], "entity_type": r["entity_type"], "entity_id": r["entity_id"], "actor_id": who[0], "actor_name": who[1], "actor_role": who[2], "before": r.get("before"), "after": after}
+
+    items = [clean(r) for r in rows]
     return {"items": items, "total": total, "skip": skip, "limit": limit}
 
 

@@ -90,5 +90,18 @@ def test_dashboard_roles_tenancy_and_audit_filters(run_db, monkeypatch):
             assert (await m.get(f"{BASE}/audit", params={"date_to": "2000-01-01T00:00:00Z"})).json()["items"] == []
             assert (await m.get(f"{BASE}/audit", params={"limit": 101})).status_code == 422
             assert (await b.get(f"{BASE}/audit", params={"event_type": "RECOMMEND"})).json()["total"] == 0
+            own_b = {u["id"] for u in (await b.get(f"{BASE}/audit/filters")).json()["actors"]} | {"system"}
+            assert all(i["actor_id"] in own_b for i in (await b.get(f"{BASE}/audit", params={"limit": 100})).json()["items"])
             assert (await m.get(f"{BASE}/audit", params={"event_type": {"$ne": "x"}})).status_code in (200, 422)
+    run_db(body)
+
+
+def test_session_probe_is_quiet_when_signed_out(run_db, monkeypatch):
+    async def body(db):
+        await prepare(db, monkeypatch)
+        async with client() as m:
+            out = await m.get(f"{BASE}/auth/session")
+            assert out.status_code == 200 and out.json() == {"user": None}
+            await login(m, "manager")
+            assert (await m.get(f"{BASE}/auth/session")).json()["user"]["role"] == "MANAGER"
     run_db(body)
