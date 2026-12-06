@@ -10,7 +10,7 @@
 | T2.3 | .env.example, README stub | P2 | VERIFIED | 5 | T2.1 |
 | T3.1 | Models for all 16 tables | P0 | VERIFIED | 15 | T2.1 |
 | T3.2 | Money utils, audit logger | P0 | VERIFIED | 10 | T3.1 |
-| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | VERIFIED | 15 | T3.1 |
+| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | PARTIAL | 15 | T3.1 |
 | T4.1 | Login, hashing, JWT cookie | P0 | NOT STARTED | 10 | T3.3 |
 | T4.2 | Role guard, tenant and agent scoping | P0 | NOT STARTED | 10 | T4.1 |
 | T4.3 | Login UI, route guards | P1 | NOT STARTED | 5 | T4.1 |
@@ -39,10 +39,10 @@
 | T12.2 | Final docs, handover report | P1 | NOT STARTED | 5 | T12.1 |
 
 ## Status Definitions
-NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance passed), DEFERRED
+NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-9 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3). Time tracking dropped at the user's request.
+8 of 35 tasks fully verified (T1.1-T1.3, T2.1-T2.3, T3.1, T3.2); 1 partial (T3.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -52,7 +52,7 @@ NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance passed), DEFERRED
 
 - T3.1: 17 collections (16 + ledger_entries), unique keys and org-prefixed indexes verified live.
 - T3.2: money utils (31 tests) and append-only audit logger (only `log_event`) tested.
-- T3.3: deterministic seed (Org A 6 + 6, Org B 1 + 1), reset endpoint guards tested; 67 tests pass; testing agent report iteration_1.json.
+- T3.3 PARTIAL: deterministic seed verified (Org A 6 + 6, Org B 1 + 1, two runs identical). The reset endpoint's guards and restore were proven only with a stubbed session; it has never run successfully through the live server because sign-in does not exist until Step 4. Becomes VERIFIED after a live admin call in Step 4.
 
 ## Blocked Tasks
 None. Open decision before T4.1: the user will decide auth before Step 4 (brain.md D-004).

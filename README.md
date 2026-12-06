@@ -5,7 +5,7 @@ Verification-first debt recovery decision-support MVP for banks, NBFCs and digit
 Central principle: no recovery action is recommended or initiated on an account position that has not been verified against the latest payment and lender records.
 
 ## Status
-Step 2 of 12 (application foundation): empty shell, design tokens, `GET /api/health`. No business features yet. See `brain.md` for decisions and `TASKS.md` for progress.
+Step 3 of 12 done (database and backend foundation): empty UI shell, design tokens, `GET /api/health`, 17 MongoDB collections, money utilities, append-only audit logger, deterministic synthetic seed and a demo-only admin reset route (not usable until sign-in exists in Step 4). No business screens yet. See `brain.md` for decisions and `TASKS.md` for progress.
 
 ## Stack
 React 19 + Tailwind 3 (CRACO), FastAPI (Python 3.11), MongoDB 7. Money is stored as integer paise.

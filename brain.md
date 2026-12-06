@@ -1,6 +1,6 @@
 # FieldCollect Project Brain
 
-Last updated: Step 3 (database and backend foundation). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
+Last updated: Checkpoint 1 acceptance review of Step 3. Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
 
 ## 1. Project Overview
 Verification-first debt recovery and account verification MVP for Indian banks, NBFCs and digital lenders. It consolidates borrower, loan, payment and lender-ledger records, verifies each payment, reconciles it against the lender ledger, raises exceptions, and recommends the next permissible recovery action using fixed rules. A person acts; the system never contacts a borrower or moves money. All data is synthetic and labelled.
@@ -250,7 +250,7 @@ Names only. Actual names differ from the Build Book where the platform requires 
 - Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 9 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3). Checkpoint 1 reached: waiting for the user's approval before Step 4.
+Mirrors `TASKS.md`. 8 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1, T3.2); T3.3 PARTIAL (live reset waits for Step 4 sign-in). Checkpoint 1 reached: waiting for the user's approval before Step 4.
 
 ## 21. Files Created and Modified
 Step 3 created:
@@ -287,6 +287,15 @@ Org A: 6 borrowers, 6 loans, 72 instalments, 3 users, 7 transactions.  Org B: 1 
 Determinism: `test_reseeding_twice_gives_identical_rows` compares all 130 non-audit rows after two resets: identical. Password hashes are reused when the same password still verifies, so even those do not change.
 Duplicate (source, txn_ref) insert: rejected with `DuplicateKeyError`; the same UTR from a different source is accepted (the BRW-005 case).
 Other checks: reset endpoint 401 without session, 403 for AGENT/MANAGER, 403 `DEMO_MODE_OFF` with the flag off, 200 for ADMIN with a stubbed session, restores a tampered DB, writes an audit row to each demo org; audit module exposes only `log_event`; `TenantRepo` hides Org B from Org A, rejects cross-org writes, blocks updates to append-only collections; every `*_paise` value is an int; every business index starts with `organization_id`.
+**Checkpoint 1 acceptance review (run against the real code and database; script output reproduced in the Step 3 review report, scratch scripts were in /tmp and are not part of the repo):**
+- Collections: all 16 required exist in the app database (`test_database`) plus `ledger_entries`; the template's empty `status_checks` collection is still there (unused, harmless).
+- `organization_id`: present on every document of every business collection (users 4/4, borrowers 7/7, loan_accounts 7/7, emi_schedule 84/84, transaction_sources 5/5, import_jobs 2/2, payment_transactions 8/8, ledger_entries 5/5, recovery_cases 3/3; the other business collections are empty). `organizations` and `roles` are tenant-free by design. The model of every business collection declares the field.
+- Indexes: 44 non-default indexes; the only business index not starting with `organization_id` is `users.email_unique` (D-015).
+- Relationships: Mongo has no foreign keys. A query-based check of 10 references (loan->borrower, instalment->loan, payment->source and import job, ledger->loan, import job->source, borrower->agent, case->loan and agent, user->role) found 0 orphans and 0 cross-tenant links in the seed. Nothing in the database prevents a later write from breaking them; that is the job of service code (Steps 5-8) and is not yet implemented.
+- Not enforced by the database: no JSON-schema validators exist on any collection (types and enums are enforced only by the pydantic models used by the seed and `log_event`; a raw database write bypasses them); append-only is enforced in application code only (a raw `update_one` on `audit_logs` succeeded in the scratch test); no cascade rules.
+- HTTP surface (from the OpenAPI schema): `GET /api/health`, `POST /api/v1/admin/seed/reset`. No audit route and no PUT, PATCH or DELETE route exists anywhere.
+- Demo timestamps: 300 datetime values; `created_at` and `updated_at` are all exactly DEMO_NOW; the only value later than DEMO_NOW is `recovery_cases.next_follow_up_at` (DEMO_NOW + 1 day, intentional); earliest is 2026-09-21 (BRW-003's last payment). Audit rows use the real clock, because they record when an action happened.
+
 Live (preview URL): `GET /api/health` -> `{"status":"ok","db":"connected","version":"0.3.0"}`; `POST /api/v1/admin/seed/reset` -> 401 `{"error":{"code":"NOT_AUTHENTICATED",...}}`.
 
 ## 24. Browser Verification
@@ -323,6 +332,9 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 - B-008 (open, minor): `text-muted` #777777 on white is about 4.48:1 on white, just under the WCAG AA 4.5:1 limit for small text. It is used only for non-essential helper text per Build Book 11.8; revisit in the Step 9 accessibility pass.
 - B-009 (note): `/design-check` is an unlinked QA page for tokens, buttons and chips. Decide at Step 11 whether to keep or remove it.
 - B-010 (resolved): mongod crashed three times from open-file exhaustion when tests created and dropped many databases (see section 22). Rule for all later tests: one reusable `fc_test_*` database per worker; never create a database per test.
+- B-014 (open): no database-level validators, foreign keys or append-only protection (see section 23, Checkpoint 1 review). Smallest safe correction if wanted later: add `$jsonSchema` validators for the money and enum fields and a restricted database user for the app without update/delete rights on `audit_logs`; not done because it is outside the Step 3 scope and Emergent's managed Mongo user setup is unknown.
+- B-015 (open, cosmetic): template collection `status_checks` remains in the app database.
+- B-016 (fixed in the review): README still said "Step 2"; updated.
 - B-011 (open, by design): `POST /api/v1/admin/seed/reset` cannot succeed in the running app until Step 4 provides sessions; it is proven with a stubbed session in tests.
 - B-012 (open, minor): reset is not atomic (validated before any delete, but a database failure midway leaves partial data) and rewrites both demo organisations whoever asks; the audit row is written to both. Revisit at Step 4.
 - B-013 (open, minor): `backend/.env` holds the preview seed passwords and is not listed in any .gitignore (it is untracked today). Check before any GitHub export.
