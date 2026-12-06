@@ -4,7 +4,7 @@ from app.core import clock, config
 from app.core.errors import AppError
 from app.core.repository import TenantRepo
 from app.core.security import Actor
-from app.models.enums import VERIFICATION_SEVERITY
+from app.verification.aggregate import overall_status
 from app.verification.engine import present, verify_transaction
 
 MAX_ROWS = 5000
@@ -37,7 +37,7 @@ async def _sources(repo: TenantRepo, txns: list[dict]) -> dict[str, dict]:
 
 
 async def _latest_records(repo: TenantRepo, txns: list[dict]) -> tuple[dict[str, dict], dict[str, int]]:
-    records = await repo.find("verification_records", {"txn_id": {"$in": [t["id"] for t in txns]}}, sort=[("verified_at", -1)], limit=MAX_ROWS) if txns else []
+    records = await repo.find("verification_records", {"txn_id": {"$in": [t["id"] for t in txns]}}, sort=[("verified_at", -1), ("created_at", -1)], limit=MAX_ROWS) if txns else []
     latest: dict[str, dict] = {}
     counts: dict[str, int] = {}
     for r in records:
@@ -69,10 +69,9 @@ async def borrower_verification(db, actor: Actor, borrower_id: str) -> dict:
     borrower = await repo.find_one("borrowers", {"id": borrower_id})
     txns = await repo.find("payment_transactions", {"loan_ref_reported": {"$in": refs}}, sort=[("txn_at", -1), ("txn_ref", 1)], limit=MAX_ROWS) if refs else []
     sources, (latest, counts) = await _sources(repo, txns), await _latest_records(repo, txns)
-    statuses = [latest[t["id"]]["status"] for t in txns if t["id"] in latest]
-    overall = min(statuses, key=VERIFICATION_SEVERITY.index) if statuses else "UNVERIFIED"
+    overall = overall_status([t["id"] for t in txns], {k: v["status"] for k, v in latest.items()})
     return {
-        "borrower": {k: borrower[k] for k in ("id", "borrower_ref", "full_name")}, "overall_status": overall, "as_of": clock.now(), "freshness_hours": config.FRESHNESS_HOURS,
+        "borrower": {k: borrower[k] for k in ("id", "borrower_ref", "full_name")}, "overall_status": overall["status"], "overall": overall, "as_of": clock.now(), "freshness_hours": config.FRESHNESS_HOURS,
         "transactions": [_txn_view(t, sources.get(t["source_id"]), latest.get(t["id"]), counts.get(t["id"], 0)) for t in txns],
     }
 

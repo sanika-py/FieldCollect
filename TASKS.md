@@ -67,6 +67,14 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 - T6.3: POST /verification/run, GET /verification/{id}, GET /borrowers/{id}/verification, GET /transactions; Verification screen with real Run button, payments table, checks table. Seeded results: BRW-001/002/003 VERIFIED, BRW-004 PENDING_CONFIRMATION, BRW-005 DUPLICATE (both payments), BRW-006 STALE_DATA, bad UTR FAILED.
 - T6.4: every verification appends a verification_record and one audit VERIFY row (tested for each result). Backend suite 168 passed; testing agent iteration_4.json (158 + live 9/9, frontend all pass).
 
+- Checkpoint 2 finalisation (2026-12-06): borrower overall status rule (never-run payments count as UNVERIFIED; highest precedence wins), Verification page error state with retry, isolated-database test run (120 passed, live demo DB fingerprint unchanged), background-import durability test, audit/duplicate/money evidence. Details in brain.md sections 12 and 23.
+
+## Deferred technical improvements (by the user's decision, not scheduled)
+- Keyboard handler on clickable table rows (first cell is already a real link or button).
+- Ruff style and modernisation findings (102; no behaviour, security or build errors).
+- Mark stale QUEUED/RUNNING import jobs FAILED on start-up and write progress counts during processing (B-022).
+- Security findings SEC-001 to SEC-004 remain open and unapproved.
+
 ## Blocked Tasks
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
@@ -74,4 +82,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 6 done. CHECKPOINT 2: waiting for the user to approve before Step 7. Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Step 6 finalised. CHECKPOINT 2: waiting for the user's explicit approval before Step 7. Checkpoints: stop for approval after Steps 3, 6, 9, 12.

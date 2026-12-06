@@ -33,6 +33,13 @@ export default function Verification() {
         <h1 className="text-h2 text-ink">Transaction verification</h1>
         <p className="text-body text-mute">Run the ten checks on each payment a source reports and read the result. A payment is Verified only when every check passes. Source: simulated data.</p>
       </div>
+      {borrowers.isLoading && <p data-testid={VERIFY.borrowersLoading} role="status" className="flex items-center gap-3 text-body text-mute"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Loading borrowers…</p>}
+      {borrowers.isError && (
+        <div data-testid={VERIFY.borrowersError} role="alert" className="space-y-4">
+          <p className="text-body text-ink">The borrower list could not be loaded, so payments cannot be shown. Check your connection and try again.</p>
+          <PillButton data-testid={VERIFY.borrowersRetry} onClick={() => borrowers.refetch()}>Try again</PillButton>
+        </div>
+      )}
       {borrowers.isSuccess && items.length === 0 && <p data-testid={VERIFY.noBorrowers} className="rounded-card border bg-white p-5 text-small text-mute">No borrowers are assigned to you yet.</p>}
       {items.length > 0 && (
         <div className="flex flex-wrap items-end gap-4">
@@ -46,7 +53,12 @@ export default function Verification() {
             {run.isPending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
             {run.isPending ? "Running…" : "Run verification"}
           </PillButton>
-          {data && <div className="flex items-center gap-2 text-label text-mute">Overall <span data-testid={VERIFY.overall}><StatusChip status={data.overall_status} /></span></div>}
+          {data && (
+            <div className="flex flex-wrap items-center gap-2 text-label text-mute">
+              Overall <span data-testid={VERIFY.overall}><StatusChip status={data.overall_status} /></span>
+              <span data-testid={VERIFY.coverage}>{data.overall.with_result} of {data.overall.total} payments checked</span>
+            </div>
+          )}
         </div>
       )}
       <div aria-live="polite">
@@ -56,7 +68,7 @@ export default function Verification() {
       {isLoading && <p data-testid={VERIFY.loading} role="status" className="flex items-center gap-3 text-body text-mute"><Loader2 size={18} className="animate-spin" aria-hidden="true" /> Loading payments…</p>}
       {isError && (
         <div data-testid={VERIFY.error} role="alert" className="space-y-4">
-          <p className="text-body text-ink">Payments could not be loaded.</p>
+          <p className="text-body text-ink">{data ? "Payments could not be refreshed; the results below may be out of date." : "Payments could not be loaded."}</p>
           <PillButton data-testid={VERIFY.retry} onClick={() => refetch()}>Try again</PillButton>
         </div>
       )}

@@ -121,7 +121,7 @@ def test_360_loads_for_all_six_borrowers_with_expected_figures(run_db, monkeypat
         await prepare(db, monkeypatch)
         async with client() as m:
             await login(m, "manager")
-            keys = {"profile", "loans", "payments", "verifications", "latest_verification", "reconciliation", "activities", "recommendation", "sync"}
+            keys = {"profile", "loans", "payments", "verifications", "latest_verification", "reconciliation", "activities", "recommendation", "sync", "overall_verification"}
             data = {}
             for ref in REFS:
                 r = await m.get(f"{BASE}/borrowers/{d.sid('borrower', 'A', ref)}")
@@ -129,6 +129,7 @@ def test_360_loads_for_all_six_borrowers_with_expected_figures(run_db, monkeypat
                 p = r.json()
                 assert p["profile"]["source"] == "simulated" and p["profile"]["pan_masked"].startswith("XXXXXX") and len(p["loans"]) == 1
                 assert len(p["loans"][0]["schedule"]) == 12 and p["recommendation"] is None and p["latest_verification"] is None
+                assert p["overall_verification"]["status"] == "UNVERIFIED" and p["overall_verification"]["never_run"] == p["overall_verification"]["total"] >= 1
                 assert p["sync"]["sources"] and all(s["is_simulated"] for s in p["sync"]["sources"])
                 data[ref] = p
             l1 = data["BRW-001"]["loans"][0]

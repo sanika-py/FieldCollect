@@ -4,22 +4,22 @@ import { StatusChip } from "@/components/common/StatusChip";
 import { CHECK_LABELS } from "@/components/verification/ChecksTable";
 import { formatDateTime, formatPaise } from "@/utils/format";
 
-export const VerificationPanel = ({ latest, borrowerId, canRun }) => (
-  <Panel id="verification" title="Verification" note="Worst result across this borrower's payments">
-    {latest ? (
-      <div className="space-y-3 rounded-card border bg-white p-5">
-        <div className="flex flex-wrap items-center gap-3"><StatusChip status={latest.status} /><span className="text-label text-mute">Checked {formatDateTime(latest.verified_at)}</span></div>
-        <p className="text-small text-ink">{latest.explanation}</p>
-        {canRun && <Link data-testid="verification-open-link" to={`/verification?borrower=${borrowerId}`} className="inline-block text-small font-medium text-ink underline">Open payment checks</Link>}
-        {latest.failed_checks.length > 0 && <p className="text-label text-mute">Checks needing attention: {latest.failed_checks.map((n) => CHECK_LABELS[n] || n).join(", ")}</p>}
+const coverage = (o) => (o.total === 0
+  ? "No payments have been received from the sources, so there is nothing to verify and no recovery action can be recommended."
+  : `${o.with_result} of ${o.total} payments have a verification result${o.never_run ? `; ${o.never_run} not yet verified, so the overall status cannot be Verified` : ""}.`);
+
+export const VerificationPanel = ({ latest, overall, borrowerId, canRun }) => (
+  <Panel id="verification" title="Verification" note="Overall status: the most serious result across this borrower's payments">
+    <div className="space-y-3 rounded-card border bg-white p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusChip status={overall.status} />
+        {latest && <span className="text-label text-mute">Latest check {formatDateTime(latest.verified_at)}</span>}
       </div>
-    ) : (
-      <div className="space-y-3 rounded-card border bg-white p-5">
-        <StatusChip status="UNVERIFIED" />
-        <p className="text-small text-mute">No verification has been run on this borrower's payments yet, so no recovery action can be recommended.</p>
-        {canRun && <Link data-testid="verification-open-link" to={`/verification?borrower=${borrowerId}`} className="inline-block text-small font-medium text-ink underline">Open payment checks</Link>}
-      </div>
-    )}
+      <p data-testid="verification-coverage" className="text-small text-mute">{coverage(overall)}</p>
+      {latest && <p className="text-small text-ink">{latest.explanation}</p>}
+      {latest?.failed_checks.length > 0 && <p className="text-label text-mute">Checks needing attention: {latest.failed_checks.map((n) => CHECK_LABELS[n] || n).join(", ")}</p>}
+      {canRun && <Link data-testid="verification-open-link" to={`/verification?borrower=${borrowerId}`} className="inline-block text-small font-medium text-ink underline">Open payment checks</Link>}
+    </div>
   </Panel>
 );
 

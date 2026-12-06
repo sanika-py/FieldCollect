@@ -40,7 +40,7 @@ export default function BorrowerProfile() {
       <LoansPanel loans={data.loans} />
       <SchedulePanel loans={data.loans} />
       <PaymentsPanel payments={data.payments} />
-      <VerificationPanel latest={data.latest_verification} borrowerId={data.profile.id} canRun={user.role !== "ADMIN"} />
+      <VerificationPanel latest={data.latest_verification} overall={data.overall_verification} borrowerId={data.profile.id} canRun={user.role !== "ADMIN"} />
       <ReconciliationPanel records={data.reconciliation} />
       <ActivityPanel activities={data.activities} />
       <RecommendationPanel recommendation={data.recommendation} />

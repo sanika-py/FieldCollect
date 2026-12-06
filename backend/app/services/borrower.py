@@ -4,6 +4,7 @@ from app.core import clock, config
 from app.core.repository import TenantRepo
 from app.core.security import Actor
 from app.models.enums import VERIFICATION_SEVERITY, dpd_bucket
+from app.verification.aggregate import overall_status
 from app.services.loan import present_loan
 
 MAX_ROWS = 5000
@@ -22,9 +23,17 @@ def _by(rows: list[dict], key: str) -> dict[str, list[dict]]:
     return grouped
 
 
-def _worst_verification(txns: list[dict], records_by_txn: dict[str, list[dict]]) -> str:
-    latest = [max(records_by_txn[t["id"]], key=lambda r: r["verified_at"])["status"] for t in txns if t["id"] in records_by_txn]
-    return min(latest, key=VERIFICATION_SEVERITY.index) if latest else "UNVERIFIED"
+def _latest_status(records: list[dict]) -> dict[str, str]:
+    latest: dict[str, dict] = {}
+    for r in records:
+        if r["txn_id"] not in latest or (r["verified_at"], r["created_at"]) > (latest[r["txn_id"]]["verified_at"], latest[r["txn_id"]]["created_at"]):
+            latest[r["txn_id"]] = r
+    return {txn_id: r["status"] for txn_id, r in latest.items()}
+
+
+def _overall(txns: list[dict], records_by_txn: dict[str, list[dict]]) -> dict:
+    flat = [r for t in txns for r in records_by_txn.get(t["id"], [])]
+    return overall_status([t["id"] for t in txns], _latest_status(flat))
 
 
 def _last_payment(txns: list[dict]) -> Optional[dict]:
@@ -63,7 +72,7 @@ async def list_borrowers(db, actor: Actor, filters: dict, skip: int, limit: int)
             "id": b["id"], "borrower_ref": b["borrower_ref"], "full_name": b["full_name"], "phone_masked": b["phone_masked"],
             "loan_refs": [l["loan_ref"] for l in own_loans], "loan_statuses": sorted({l["status"] for l in own_loans}),
             "outstanding_paise": sum(l["ledger_balance_paise"] for l in own_loans), "last_payment": _last_payment(own_txns),
-            "verification_status": _worst_verification(own_txns, records), "dpd": worst_dpd, "dpd_bucket": dpd_bucket(worst_dpd),
+            "verification_status": _overall(own_txns, records)["status"], "dpd": worst_dpd, "dpd_bucket": dpd_bucket(worst_dpd),
             "agent": agents.get(b["assigned_agent_id"]), "is_synthetic": b["is_synthetic"], "source": "simulated",
         })
     if filters.get("q"):
@@ -95,7 +104,7 @@ async def get_borrower_360(db, actor: Actor, borrower_id: str) -> Optional[dict]
     sources = {s["id"]: s for s in await repo.find("transaction_sources", {"id": {"$in": list({t["source_id"] for t in txns})}}, limit=100)}
     ledger_by_utr = {(e["loan_id"], e["utr"]): e for e in await repo.find("ledger_entries", {"loan_id": {"$in": loan_ids}}, limit=MAX_ROWS)}
     loan_id_of = {l["loan_ref"]: l["id"] for l in loans}
-    records = await repo.find("verification_records", {"txn_id": {"$in": [t["id"] for t in txns]}}, sort=[("verified_at", -1)], limit=MAX_ROWS)
+    records = await repo.find("verification_records", {"txn_id": {"$in": [t["id"] for t in txns]}}, sort=[("verified_at", -1), ("created_at", -1)], limit=MAX_ROWS)
     reconciliation = await repo.find("reconciliation_records", {"loan_id": {"$in": loan_ids}}, sort=[("created_at", -1)], limit=200)
     cases = await repo.find("recovery_cases", {"loan_id": {"$in": loan_ids}}, limit=100)
     activities = await repo.find("recovery_activities", {"case_id": {"$in": [c["id"] for c in cases]}}, sort=[("at", -1)], limit=200)
@@ -119,6 +128,7 @@ async def get_borrower_360(db, actor: Actor, borrower_id: str) -> Optional[dict]
         "payments": payments,
         "verifications": [_clean(r) for r in records],
         "latest_verification": _clean(worst) if worst else None,
+        "overall_verification": overall_status([t["id"] for t in txns], _latest_status(records)),
         "reconciliation": [_clean(r) for r in reconciliation],
         "activities": [_clean(a) for a in activities],
         "recommendation": _clean(recommendations[0]) if recommendations else None,
