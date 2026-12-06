@@ -22,12 +22,12 @@ const Tile = ({ label, value, tone }) => (
 
 const Payments = () => (
   <div className="rounded-control border border-border bg-white">
-    <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 border-b border-border px-3 py-2 text-[11px] font-medium text-mute sm:grid-cols-[0.7fr_1fr_1fr_1fr_1fr]">
-      <span className="hidden sm:block">Date</span><span className="hidden sm:block">Reference</span><span>Amount</span><span>Verification</span><span>Ledger</span>
+    <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 border-b border-border px-3 py-2 text-[11px] font-medium text-mute sm:grid-cols-[0.7fr_1fr_1fr_1fr] xl:grid-cols-[0.7fr_1fr_1fr_1fr_1fr]">
+      <span className="hidden sm:block">Date</span><span className="hidden xl:block">Reference</span><span>Amount</span><span>Verification</span><span>Ledger</span>
     </div>
     {PAYMENTS.map((p) => (
-      <div key={p.ref} className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2 border-b border-border px-3 py-2.5 text-[12px] text-ink last:border-0 sm:grid-cols-[0.7fr_1fr_1fr_1fr_1fr]">
-        <span className="hidden whitespace-nowrap sm:block">{p.date}</span><span className="hidden text-mute sm:block">{p.ref}</span><span className="font-medium">{p.amt}</span>
+      <div key={p.ref} className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2 border-b border-border px-3 py-2.5 text-[12px] text-ink last:border-0 sm:grid-cols-[0.7fr_1fr_1fr_1fr] xl:grid-cols-[0.7fr_1fr_1fr_1fr_1fr]">
+        <span className="hidden whitespace-nowrap sm:block">{p.date}</span><span className="hidden text-mute xl:block">{p.ref}</span><span className="font-medium">{p.amt}</span>
         <span><Chip tone={p.ver[1]}>{p.ver[0]}</Chip></span><span><Chip tone={p.led[1]}>{p.led[0]}</Chip></span>
       </div>
     ))}
@@ -35,7 +35,7 @@ const Payments = () => (
 );
 
 const Screen = () => (
-  <div className="min-w-0 overflow-hidden rounded-[12px] bg-surface text-left">
+  <div className="min-w-0 overflow-hidden rounded-t-[12px] bg-surface text-left">
     <div className="flex items-center justify-between border-b border-border bg-white px-4 py-2.5">
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full bg-lime" aria-hidden="true" />
@@ -63,10 +63,9 @@ const Screen = () => (
 );
 
 export const DashboardShowcase = () => (
-  <div data-testid="why-dashboard-showcase" className="flex h-full flex-col justify-center rounded-panel bg-lime px-5 py-10 sm:px-10 sm:py-14">
+  <div data-testid="why-dashboard-showcase" className="fc-lime-stage flex flex-col justify-end overflow-hidden rounded-panel px-5 pt-12 sm:px-10 sm:pt-16">
     <div className="mx-auto w-full max-w-[640px]" aria-label="Illustrative FieldCollect dashboard with synthetic data" role="img">
-      <div className="rounded-t-[20px] bg-ink p-2 shadow-float sm:p-2.5"><Screen /></div>
-      <div className="mx-auto h-3 w-[104%] -translate-x-[2%] rounded-b-[14px] bg-ink" aria-hidden="true" />
+      <div className="rounded-t-[20px] bg-ink p-2 pb-0 shadow-float sm:p-2.5 sm:pb-0"><Screen /></div>
     </div>
   </div>
 );

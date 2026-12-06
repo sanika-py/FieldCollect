@@ -64,3 +64,12 @@
 .fc-landing .fc-purple-soft { background-color: color-mix(in srgb, var(--color-chart-purple) 5%, var(--color-white)); border-color: color-mix(in srgb, var(--color-chart-purple) 20%, transparent); }
 .fc-landing .fc-purple-chip { background-color: color-mix(in srgb, var(--color-chart-purple) 11%, var(--color-white)); }
 .fc-landing .fc-wave { color: var(--color-ink); opacity: 0.1; }
+
+/* Soft dimensional lime icon orb (reference style), built from brand tokens. */
+.fc-landing .fc-orb {
+  background: radial-gradient(circle at 32% 28%, var(--color-key-lime-soft) 0%, var(--color-key-lime) 45%, var(--color-key-lime-hover) 100%);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--color-key-lime-hover) 35%, transparent), inset 0 -3px 6px color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.fc-landing .fc-lime-stage {
+  background: linear-gradient(180deg, var(--color-key-lime) 0%, var(--color-key-lime) 55%, var(--color-key-lime-soft) 100%);
+}

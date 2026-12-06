@@ -1,14 +1,8 @@
-import { ArrowLeftRight, BadgeCheck, Check, Landmark, Smartphone } from "lucide-react";
+import { ArrowLeftRight, Check, Landmark, Smartphone } from "lucide-react";
 import { Chip, Eyebrow } from "./shared";
 
 const SampleTag = () => (
   <span className="absolute left-5 top-5 z-20 rounded-pill border border-border bg-white px-2.5 py-0.5 text-label text-mute">Sample data</span>
-);
-
-const Peek = ({ className, label, tone }) => (
-  <div aria-hidden="true" className={`absolute left-1/2 w-[300px] rounded-card border border-border bg-white px-5 pb-10 pt-3 shadow-card ${className}`}>
-    <div className="flex items-center justify-between"><span className="h-2 w-20 rounded-pill bg-surface-soft" /><Chip tone={tone}>{label}</Chip></div>
-  </div>
 );
 
 const Line = ({ k, v }) => (
@@ -17,66 +11,81 @@ const Line = ({ k, v }) => (
   </div>
 );
 
+const StatusPill = ({ label, active }) => (
+  <span className={`rounded-pill px-2.5 py-1 text-[11px] font-medium ${active ? "bg-ink text-white" : "border border-border text-mute"}`}>{label}</span>
+);
+
 const VerifyVisual = () => (
-  <div className="relative flex min-h-[400px] items-end justify-center pb-8" data-testid="showcase-verify-visual">
+  <div className="relative flex min-h-[400px] items-center justify-center" data-testid="showcase-verify-visual">
     <SampleTag />
-    <Peek className="top-[6px] -translate-x-1/2 scale-[0.84]" label="NEEDS REVIEW" tone="purple" />
-    <Peek className="top-[40px] -translate-x-1/2 scale-[0.92]" label="PENDING" tone="amber" />
-    <div className="fc-float relative z-10 w-[300px] rounded-[22px] border border-border bg-white p-6 shadow-float sm:w-[330px]">
-      <span className="absolute -right-4 -top-4 flex h-14 w-14 items-center justify-center rounded-full bg-lime shadow-card ring-8 ring-white" aria-hidden="true">
-        <Check size={24} strokeWidth={2.5} className="text-ink" />
-      </span>
-      <p className="text-label text-mute">Transaction amount</p>
-      <p className="mt-1 text-numeric font-medium text-ink">₹4,500.00</p>
-      <div className="mt-3 divide-y divide-border border-t border-border">
-        <Line k="Reference" v="UTR •••• •••• 4821" />
-        <Line k="Source" v="UPI · sample file" />
-        <Line k="Received" v="05 Dec, 09:42 IST" />
-      </div>
-      <div className="mt-4 flex items-center justify-between rounded-control bg-lime-soft px-3 py-2.5">
-        <span className="flex items-center gap-2 text-small font-medium text-ink"><BadgeCheck size={16} aria-hidden="true" /> Checks passed</span>
-        <Chip tone="ink">VERIFIED</Chip>
+    <div className="relative mt-6">
+      <div aria-hidden="true" className="absolute inset-0 translate-x-6 translate-y-5 scale-[0.94] rounded-[22px] border border-border bg-white opacity-60 shadow-card" />
+      <div aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-2.5 scale-[0.97] rounded-[22px] border border-border bg-white shadow-card" />
+      <div className="fc-float relative w-[290px] rounded-[22px] border border-border bg-white p-5 shadow-float sm:w-[320px]">
+        <p className="flex items-center gap-2 text-label text-mute">
+          <span className="fc-orb flex h-6 w-6 items-center justify-center rounded-full" aria-hidden="true"><Check size={13} strokeWidth={3} className="text-ink" /></span>
+          Payment record
+        </p>
+        <p className="mt-2 text-numeric font-medium text-ink">₹4,500.00</p>
+        <div className="mt-2 divide-y divide-border border-t border-border">
+          <Line k="Reference" v="UTR •••• •••• 4821" />
+          <Line k="Source" v="UPI · sample file" />
+          <Line k="Received" v="05 Dec, 09:42 IST" />
+        </div>
+        <div className="mt-3 flex items-center justify-center rounded-pill bg-surface-soft p-1.5" data-testid="showcase-verify-statuses">
+          <div className="flex flex-wrap gap-1"><StatusPill label="VERIFIED" active /><StatusPill label="PENDING" /><StatusPill label="NEEDS REVIEW" /></div>
+        </div>
       </div>
     </div>
   </div>
 );
 
-const Record = ({ icon: Icon, title, amount, dark }) => (
-  <div className={`relative z-[1] w-[116px] rounded-card p-3.5 shadow-card sm:w-[180px] sm:p-4 ${dark ? "bg-ink text-white" : "border border-border bg-white text-ink"}`}>
-    <span className={`flex h-9 w-9 items-center justify-center rounded-full ${dark ? "fc-bg-white-10" : "bg-surface-soft"}`}><Icon size={16} aria-hidden="true" /></span>
-    <p className={`mt-4 text-label ${dark ? "fc-t-white-70" : "text-mute"}`}>{title}</p>
-    <p className="mt-1 text-body font-medium">{amount}</p>
-    <p className={`mt-1 text-label ${dark ? "fc-t-white-60" : "text-mute"}`}>Ref •••• 4821</p>
+const Node = ({ icon: Icon, tone, label }) => (
+  <span className="flex flex-col items-center gap-1.5">
+    <span className={`flex h-11 w-11 items-center justify-center rounded-full shadow-card ${tone}`}><Icon size={18} aria-hidden="true" /></span>
+    <span className="text-[10px] font-medium text-mute">{label}</span>
+  </span>
+);
+
+const Row = ({ k, chip, tone }) => (
+  <div className="flex items-center justify-between border-b border-border py-2.5 text-[12px] last:border-0">
+    <span className="whitespace-nowrap pr-2 text-ink">{k}</span><Chip tone={tone}>{chip}</Chip>
   </div>
 );
 
 const ReconcileVisual = () => (
-  <div className="relative flex min-h-[400px] flex-col items-center justify-center gap-6 pt-12 pb-4" data-testid="showcase-reconcile-visual">
+  <div className="relative flex min-h-[400px] items-center justify-center" data-testid="showcase-reconcile-visual">
     <SampleTag />
-    <div className="relative flex items-center gap-12 sm:gap-14">
-      <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-px w-12 -translate-x-1/2 border-t-2 border-dashed border-ink sm:w-14" />
-      <Record icon={Smartphone} title="Payment source" amount="₹4,500.00" />
-      <span aria-hidden="true" className="absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-lime ring-4 ring-surface">
-        <ArrowLeftRight size={18} className="text-ink" />
-      </span>
-      <Record icon={Landmark} title="Lender ledger" amount="₹4,500.00" dark />
-    </div>
-    <div className="flex flex-wrap justify-center gap-2">
-      <Chip tone="lime">MATCHED</Chip><Chip tone="purple">DISCREPANCY</Chip><Chip tone="amber">AWAITING CONFIRMATION</Chip>
-    </div>
-    <div className="fc-float w-52 rounded-card border border-border bg-white p-3.5 shadow-float [animation-delay:1.2s]" data-testid="showcase-reconcile-status">
-      <p className="text-label text-mute">Reconciliation</p>
-      <p className="mt-1 flex items-center gap-2 text-small font-medium text-ink"><span className="h-2 w-2 rounded-full bg-lime" aria-hidden="true" /> Ledger agrees</p>
+    <div className="relative mt-6 w-[270px] sm:w-[300px]">
+      <div className="rounded-[22px] border border-border bg-white px-5 pb-4 pt-4 shadow-card [mask-image:linear-gradient(to_bottom,black_85%,transparent)]">
+        <p className="text-small font-medium text-ink">Reconciliation</p>
+        <div className="mt-[92px]">
+          <Row k="Ref ••4821" chip="MATCHED" tone="lime" />
+          <Row k="Ref ••1962" chip="DISCREPANCY" tone="purple" />
+          <Row k="Ref ••5530" chip="AWAITING CONFIRMATION" tone="amber" />
+        </div>
+      </div>
+      <div className="fc-float absolute -left-6 -right-6 top-11 flex items-center justify-between rounded-pill border border-border bg-white px-4 py-3 shadow-float sm:-left-10 sm:-right-10" data-testid="showcase-reconcile-flow">
+        <Node icon={Smartphone} tone="bg-surface-soft text-ink" label="Payment source" />
+        <span className="mb-5 h-0.5 flex-1 rounded-pill bg-lime" aria-hidden="true" />
+        <Node icon={ArrowLeftRight} tone="fc-orb text-ink" label="Compare" />
+        <span className="mb-5 h-0.5 flex-1 rounded-pill bg-lime" aria-hidden="true" />
+        <Node icon={Landmark} tone="bg-ink text-lime" label="Lender ledger" />
+      </div>
+      <div className="fc-float absolute -bottom-14 -left-4 w-44 rounded-card border border-border bg-white p-3 shadow-float [animation-delay:1.2s] sm:-left-10" data-testid="showcase-reconcile-status">
+        <p className="text-[11px] text-mute">Latest run</p>
+        <p className="mt-0.5 flex items-center gap-2 text-small font-medium text-ink"><span className="h-2 w-2 rounded-full bg-lime" aria-hidden="true" /> 1 match to confirm</p>
+      </div>
     </div>
   </div>
 );
 
 const Panel = ({ testId, visual, title, text }) => (
-  <article data-testid={testId} className="overflow-hidden rounded-panel border border-border bg-surface px-6 pb-10 pt-4 sm:px-10">
+  <article data-testid={testId} className="overflow-hidden rounded-panel border border-border bg-surface px-6 pb-12 pt-4 sm:px-12">
     {visual}
-    <div className="mx-auto max-w-md text-center">
+    <div className="mx-auto mt-12 max-w-sm text-center">
       <h3 className="text-h3 font-medium text-ink">{title}</h3>
-      <p className="mt-3 text-body leading-relaxed text-mute">{text}</p>
+      <p className="mt-3 text-small leading-relaxed text-mute sm:text-body">{text}</p>
     </div>
   </article>
 );
@@ -85,10 +94,10 @@ export const FeatureShowcase = () => (
   <section id="features" data-testid="landing-features-section" className="mx-auto w-full max-w-container px-gutter py-section">
     <div className="mx-auto max-w-2xl text-center">
       <div className="flex justify-center"><Eyebrow>Core features</Eyebrow></div>
-      <h2 data-testid="landing-features-title" className="mt-5 text-h2 font-medium tracking-tight text-ink">Powerful Verification. Clearer Decisions.</h2>
-      <p className="mt-5 text-body leading-relaxed text-mute md:text-[17px]">Bring payment information and lender records together to understand the true status of every borrower account.</p>
+      <h2 data-testid="landing-features-title" className="mx-auto mt-5 max-w-xl text-h2 font-medium tracking-tight text-ink">Powerful Verification. Clearer Decisions.</h2>
+      <p className="mx-auto mt-5 max-w-lg text-small leading-relaxed text-mute sm:text-body">Bring payment information and lender records together to understand the true status of every borrower account.</p>
     </div>
-    <div className="mt-14 grid gap-6 lg:grid-cols-2">
+    <div className="mt-14 grid gap-5 lg:grid-cols-2">
       <Panel testId="showcase-panel-verification" visual={<VerifyVisual />} title="Know Which Payments Are Verified" text="Validate payment records against available transaction evidence before making recovery decisions." />
       <Panel testId="showcase-panel-reconciliation" visual={<ReconcileVisual />} title="Find What Doesn't Match" text="Compare payment information with lender records and identify missing entries, amount differences, and unresolved discrepancies." />
     </div>
