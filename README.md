@@ -2,7 +2,7 @@
 
 ### Verification-First Loan Recovery Decision Support System
 
-FieldCollect is a loan recovery decision-support platform designed for banks, NBFCs, and digital lenders. It verifies payment records, reconciles transactions against lender ledgers, identifies discrepancies, and generates explainable recovery recommendations.
+FieldCollect is a loan recovery decision-support platform designed for small banks, mid-size NBFCs, and digital lenders. It verifies payment records, reconciles transactions against lender ledgers, identifies discrepancies, and generates explainable recovery recommendations.
 
 **Core Principle:** No recovery action should proceed based on an account position that has not been sufficiently verified.
 
