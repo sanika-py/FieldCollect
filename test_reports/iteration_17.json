@@ -1,0 +1,31 @@
+{
+  "summary": "Tested Landing-as-Home, /privacy & /terms pages, footer links, Request-a-Demo form (UI + API) and Admin demo-requests panel. All requested checks passed. Backend 10/10 pytest (validation 422s, consent CONSENT_REQUIRED, honeypot, 401/403/200 auth matrix, no ip/_id in list, newest-first, lowercase email + trimmed name, email_status SENT). Frontend: '/' signed-out shows landing; '/welcome' landing; Get Started (desktop+mobile) and all Sign In buttons -> /login; admin/manager '/'->/dashboard, agent '/'->/borrowers; Sign out -> /login and '/' shows landing again. Legal pages render title, draft note, 6 sections, open at scrollY 0; back/brand -> '/', sign-in -> /login; footer anchors from legal pages land on '/#section' with section scrolled into view. Demo form: empty submit shows all 5 errors and makes no request; invalid email only flags email; valid submit -> success; 'Send another' resets to empty form; privacy link -> /privacy. Admin panel shows rows with 'Email sent'. Mobile 390 no horizontal scroll on /, /privacy, /terms. No console errors. Exactly 2 real emails sent (1 API, 1 UI); 429 verified by code reading only.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/demo-requests", "issue": "Rate limit keys on the FIRST X-Forwarded-For entry, which is client-controlled; a bot can send a random X-Forwarded-For per request to bypass the 5/hour limit (and spam owner inbox). Prefer the last/ingress-appended hop or request.client.host, and/or add a global per-hour cap."},
+      {"endpoint": "POST /api/v1/demo-requests", "issue": "Count-then-insert rate check is not atomic; concurrent bursts can exceed 5/hour. Low risk for MVP."},
+      {"endpoint": "GET /api/v1/demo-requests", "issue": "Hard limit of 200 rows with no pagination; fine for MVP."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Landing header nav", "issues": ["No 'Request a Demo' link in the top nav (only reachable via scrolling/footer); consider adding for discoverability"]},
+      {"screen": "Demo form", "issues": ["demo-privacy-link navigates in same tab, so a partially filled form is lost; consider target=_blank"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_demo_requests_api.py", "/app/test_reports/pytest/demo_requests.xml"],
+  "action_items": ["Optional: harden demo-request rate limiting against spoofed X-Forwarded-For (minor)"],
+  "critical_code_review_comments": [
+    "demo_requests.py _client_ip trusts client-supplied first XFF hop -> rate limit bypassable",
+    "No admin delete/archive endpoint for demo requests; test data had to be cleaned directly in Mongo by id"
+  ],
+  "updated_files": ["/app/backend/tests/test_demo_requests_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created 2 TEST_ demo requests (ids e7cbbbdb-35f9-40c1-8e3c-75665557b36f, 236ca937-12be-47f7-acfa-5bad9f7e618f); both deleted by id afterwards. Builder 'Sample NBFC' record untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_demo_requests_api.py: the real-email success test is skipped unless DEMO_SEND_REAL=1 (each success emails the owner). Other tests are safe. Honeypot (website field) returns 201 without storing/sending."
+}

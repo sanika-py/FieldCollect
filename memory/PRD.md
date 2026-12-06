@@ -18,3 +18,10 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 - Only existing file changed: `frontend/src/App.js` (import + one route).
 - Sign In / Access FieldCollect -> /login; Get Started -> /. Preview figures labelled illustrative sample data; no fabricated claims.
 - Backlog: point marketing traffic/root domain at /welcome if desired; Privacy/Terms pages do not exist yet so footer omits them.
+
+## 2026-12-06 — Landing as home, legal pages, demo requests (TESTED, iteration_17.json)
+- `/` now: signed out -> landing page; signed in -> role home. `/welcome` kept. Get Started -> /login.
+- `/privacy` and `/terms`: plain-language MVP drafts (marked draft, review with lawyer). Linked in footer and demo form.
+- Demo request form (landing `#demo`): POST `/api/v1/demo-requests` (public, honeypot, consent required, 5/hour per IP + 50/hour global). Saved in `demo_requests`; alert emailed via Emergent managed email to DEMO_REQUEST_NOTIFY_EMAIL (sanikachougule18@gmail.com), reply-to = requester. GET `/api/v1/demo-requests` ADMIN only; shown on /admin under the existing stub.
+- Env: EMERGENT_EMAIL_KEY, EMAIL_FROM_NAME=FieldCollect, DEMO_REQUEST_NOTIFY_EMAIL.
+- Backlog: header "Request a Demo" link; pagination for demo requests; auto-reply to requester; mark request as handled.

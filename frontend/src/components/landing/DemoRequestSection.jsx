@@ -89,7 +89,7 @@ export const DemoRequestSection = () => {
             <div>
               <label className="flex items-start gap-3 text-small text-ink">
                 <input type="checkbox" data-testid="demo-consent-checkbox" checked={form.consent} onChange={set("consent")} className="mt-0.5 h-5 w-5 accent-[var(--color-ink)]" {...aria("consent")} />
-                <span>I agree that FieldCollect may use these details to reply to my request, as described in the <Link to="/privacy" data-testid="demo-privacy-link" className="fc-focus-dark font-medium underline underline-offset-4">Privacy Policy</Link>.</span>
+                <span>I agree that FieldCollect may use these details to reply to my request, as described in the <Link to="/privacy" target="_blank" rel="noopener" data-testid="demo-privacy-link" className="fc-focus-dark font-medium underline underline-offset-4">Privacy Policy</Link> (opens in a new tab).</span>
               </label>
               {errors.consent && <p id="demo-consent-error" data-testid="demo-consent-error" className="mt-2 text-label text-red-700">{errors.consent}</p>}
             </div>

@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api/v1/demo-requests", tags=["demo-requests"])
 
 COLLECTION = "demo_requests"
 MAX_PER_HOUR = 5
+MAX_TOTAL_PER_HOUR = 50
 ROLE_LABELS = {
     "LENDING_OPERATIONS": "Lending operations",
     "COLLECTIONS_MANAGER": "Collections manager",
@@ -24,7 +25,7 @@ ROLE_LABELS = {
 
 def _client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "")
-    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "unknown")
 
 
 def _notification_html(doc: dict) -> str:
@@ -54,7 +55,9 @@ async def create_demo_request(body: DemoRequestIn, request: Request):
         return {"status": "received", "id": request_id}
     ip = _client_ip(request)
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    if await database.db[COLLECTION].count_documents({"ip": ip, "created_at": {"$gte": since}}) >= MAX_PER_HOUR:
+    recent = {"created_at": {"$gte": since}}
+    if (await database.db[COLLECTION].count_documents({**recent, "ip": ip}) >= MAX_PER_HOUR
+            or await database.db[COLLECTION].count_documents(recent) >= MAX_TOTAL_PER_HOUR):
         raise AppError(429, "TOO_MANY_REQUESTS", "Too many requests from this network. Please try again later.")
     doc = {
         "id": request_id, "name": body.name, "email": str(body.email).lower(), "organization": body.organization,
