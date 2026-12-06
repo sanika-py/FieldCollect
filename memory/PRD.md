@@ -30,3 +30,9 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 - Replaced six-card FeatureSection with `FeatureShowcase.jsx` (#features: two large visual panels — payment verification card, source vs ledger reconciliation) and `WhyTeamsSection.jsx` (#why: 2 benefit cards | key-lime laptop dashboard `DashboardShowcase.jsx` | 2 benefit cards).
 - Landing-only change; FeatureSection.jsx deleted; LandingPage.jsx updated. Dribbble reference screenshots were never received — built from written spec.
 - 2026-12-06: Re-tuned FeatureShowcase + WhyTeamsSection to user's uploaded Dribbble references (stacked card layers, floating flow bar, staggered 3-column benefits with lime orb icons, lime gradient stage). iteration_19.json; mobile order fix verified by screenshot. Third reference (lime CTA + large footer) not yet applied.
+
+## 2026-12-06 — Hackathon role-selection sign-in (TESTED, iteration_20.json)
+- `/login` shows Admin/Manager/Agent cards + Demonstration Access note when backend DEMO_ACCESS (requires DEMO_MODE) is true; otherwise original `PasswordSignInForm` renders.
+- `POST /api/v1/auth/demo-access {role}` signs in as seeded synthetic Org A user (same fc_session JWT, audit event DEMO_ACCESS). `GET` returns {enabled}. 404 when disabled.
+- Original `/api/v1/auth/login` untouched. To restore production login: set DEMO_ACCESS=false in backend env.
+- Backlog/risk: DEMO_ACCESS=true deploys with the app — turn off before any real-data use. Seed reset (admin, demo data only) still available to demo Admin.

@@ -1,0 +1,28 @@
+{
+  "summary": "Tested the hackathon role-selection sign-in end to end (API and UI, desktop 1920 and mobile 390). All requested items pass. New live API suite: 16/16 pass. Landing Sign In and Get Started both go to /login, which shows role-select-page with the title, the 3 cards, the 3 continue buttons and the lime note (rgb(234,245,208)). No email/password inputs, no email addresses and no passwords appear on the page. Admin card -> /dashboard with chip 'Operations / Admin', nav dashboard/borrowers/reconciliation/audit/admin; /admin loads with admin-demo-requests. Manager card -> /dashboard, chip 'Recovery Manager', 7 nav items; borrowers, verification, reconciliation, recommendations, cases and audit all load; /admin redirects to /dashboard. Agent card -> /borrowers, chip 'Recovery Agent', nav borrowers/verification/recommendations/cases; /dashboard, /reconciliation, /audit and /admin redirect to /borrowers; the API returns 403 for dashboard and audit. While signed in, /login and / redirect to the role home. Sign out (desktop and mobile menu) returns to the /login role selection. Keyboard Enter on a focused card signs in. On mobile 390 the cards stack in one column, the note is 14px and readable, and there is no horizontal scroll (scrollWidth 390). No JS page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "tests/test_security_matrix.py::test_every_route_is_in_the_role_matrix", "issue": "This test is out of date: GET/POST /api/v1/auth/demo-access and GET/POST /api/v1/demo-requests are not in MATRIX/PUBLIC. Add demo-access to PUBLIC, and demo-requests to PUBLIC or MATRIX as appropriate."},
+      {"endpoint": "tests/test_auth.py::test_cross_site_writes_blocked_but_same_origin_and_non_browser_allowed", "issue": "This failure was already there before this task: commit a633eb8 removed the Sec-Fetch-Site CSRF middleware on purpose. Either update or remove the test, or restore the CSRF guard in a form that works with the preview ingress."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_step11_live_demo_access.py", "/app/test_reports/pytest/pytest_step11.xml"],
+  "action_items": [
+    "Update test_security_matrix.py PUBLIC/MATRIX with the /auth/demo-access and /demo-requests routes",
+    "Fix or delete the stale CSRF test in test_auth.py, or restore the CSRF guard"
+  ],
+  "critical_code_review_comments": [
+    "CORS middleware (app/main.py _CORSMiddleware) sends back any Origin with Allow-Credentials:true, verified with Origin https://evil.example. With CSRF removed, the only cross-site protection is the cookie's SameSite=lax. Restrict reflection to the CORS_ORIGINS list.",
+    "POST /auth/demo-access is unauthenticated and has no rate limit. This is acceptable for the demo because it is gated by DEMO_MODE and DEMO_ACCESS, but make sure DEMO_ACCESS=false in any non-demo deployment.",
+    "demo_access ignores extra body fields (tested: an injected email for the Org B manager still gives the Org A manager). Good.",
+    "demo_access does not check the lockout and failed-login counters. That is fine for a demo, but note that it bypasses MAX_FAILED_LOGINS."
+  ],
+  "updated_files": ["/app/backend/tests/test_step11_live_demo_access.py"],
+  "success_rate": {"backend": "100% of the new demo-access suite (16/16); the non-live auth and security suites had 2 failures in out-of-date tests (17/19)", "frontend": "100%"},
+  "seed_data_creation": "None. The only writes were DEMO_ACCESS, LOGIN_SUCCESS and LOGOUT audit events on the seeded Org A users.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live tests need RUN_LIVE=1 and -n 0 (conftest skips *_live* files otherwise). The demo-request form was not submitted (it sends real email). Backend .env was not changed, and DEMO_ACCESS=false was not tested live. In code, Login.jsx falls back to PasswordSignInForm when enabled is false, and the backend returns 404."
+}

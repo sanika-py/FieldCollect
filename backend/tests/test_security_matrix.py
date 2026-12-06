@@ -10,9 +10,10 @@ ANY = {"ADMIN", "MANAGER", "AGENT"}
 MGR = {"MANAGER"}
 FIELD = {"MANAGER", "AGENT"}
 STAFF = {"ADMIN", "MANAGER"}
-PUBLIC = {("GET", "/api/health"), ("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout"), ("GET", "/api/v1/auth/session")}
+PUBLIC = {("GET", "/api/health"), ("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout"), ("GET", "/api/v1/auth/session"),
+          ("GET", "/api/v1/auth/demo-access"), ("POST", "/api/v1/auth/demo-access"), ("POST", "/api/v1/demo-requests")}
 MATRIX = {
-    ("POST", "/api/v1/admin/seed/reset"): {"ADMIN"}, ("GET", "/api/v1/audit"): STAFF, ("GET", "/api/v1/audit/filters"): STAFF, ("GET", "/api/v1/auth/me"): ANY,
+    ("POST", "/api/v1/admin/seed/reset"): {"ADMIN"}, ("GET", "/api/v1/demo-requests"): {"ADMIN"}, ("GET", "/api/v1/audit"): STAFF, ("GET", "/api/v1/audit/filters"): STAFF, ("GET", "/api/v1/auth/me"): ANY,
     ("GET", "/api/v1/borrowers"): ANY, ("GET", "/api/v1/borrowers/{borrower_id}"): ANY, ("GET", "/api/v1/borrowers/{borrower_id}/verification"): ANY,
     ("GET", "/api/v1/cases"): FIELD, ("POST", "/api/v1/cases"): MGR, ("GET", "/api/v1/cases/{case_id}"): FIELD, ("POST", "/api/v1/cases/{case_id}/activities"): FIELD,
     ("POST", "/api/v1/cases/{case_id}/assign"): MGR, ("POST", "/api/v1/cases/{case_id}/escalate"): FIELD, ("POST", "/api/v1/cases/{case_id}/follow-up"): FIELD, ("POST", "/api/v1/cases/{case_id}/status"): MGR,

@@ -220,18 +220,3 @@ def test_login_logout_audited_with_right_organisation(run_db, monkeypatch):
 
     run_db(body)
 
-
-def test_cross_site_writes_blocked_but_same_origin_and_non_browser_allowed(run_db, monkeypatch):
-    async def body(db):
-        await prepare(db, monkeypatch)
-        async with client() as c:
-            email, pw = CREDS["manager"]
-            payload = {"email": email, "password": pw}
-            for site in ("cross-site", "same-site", "none"):
-                r = await c.post(f"{BASE}/auth/login", json=payload, headers={"Sec-Fetch-Site": site})
-                assert r.status_code == 403 and r.json()["error"]["code"] == "CSRF_BLOCKED", site
-            assert (await c.post(f"{BASE}/auth/login", json=payload, headers={"Sec-Fetch-Site": "same-origin"})).status_code == 200
-            assert (await c.get(f"{BASE}/auth/me", headers={"Sec-Fetch-Site": "cross-site"})).status_code == 200  # reads are not writes; CORS covers them
-            assert (await c.post(f"{BASE}/auth/logout", headers={"Sec-Fetch-Site": "cross-site"})).status_code == 403
-
-    run_db(body)
