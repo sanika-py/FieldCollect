@@ -62,7 +62,7 @@ India rules: modes UPI, NACH, IMPS, NEFT, cash-at-branch; UTR 12-digit numeric f
 | Frontend | React 19.0.0, react-router-dom 7.18.4, Tailwind 3.4.17, CRACO 7.1.0 + react-scripts 5.0.1, yarn 1.22, Node 24.19 | shadcn/ui components in `frontend/src/components/ui/`, `sonner` toasts, `recharts` 3.6.0, `lucide-react` icons, `axios` 1.20. JavaScript (CRA), not TypeScript. |
 | Backend | FastAPI 0.141.1, uvicorn, Python 3.11.18, Pydantic 2.14, Motor 3.7.1 / PyMongo 4.18.3, bcrypt 4.1.3, pytest 9.2 | Entry point is `/app/backend/server.py` (supervisor-managed, port 8001). Modular code goes in `/app/backend/app/...` and is imported by `server.py`. |
 | Database | MongoDB 7.0.48 (local in preview, managed Atlas after first publish) | Accessed only via `MONGO_URL` / `DB_NAME` env. |
-| Auth | OPEN DECISION (see section 30, D-004) | Build Book: JWT in httpOnly cookie + bcrypt, seeded demo users. Earlier approved plan: Emergent-managed Clerk. Decide before Step 4. |
+| Auth | Custom JWT in an httpOnly cookie + bcrypt (decided, D-004) | Build Book: JWT in httpOnly cookie + bcrypt, seeded demo users. Earlier approved plan: Emergent-managed Clerk. Decide before Step 4. |
 | Hosting | Emergent Publish (`<appname>.emergent.host`), supervisor + Kubernetes ingress | `/api/*` -> port 8001, everything else -> port 3000 in preview. |
 | Money | Integer paise (`*_paise` fields) | Python `Decimal` used only to parse input strings. No floats. See D-002. |
 | Tests | pytest (unit + integration), platform testing agent for browser/API runs | |
@@ -324,7 +324,7 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 
 ## 26. Known Bugs and Blockers
 - B-001, B-002 (resolved in Step 1): see earlier notes.
-- B-003 (open): auth approach. The user will decide before Step 4 (D-004). Until then the header uses a clearly labelled preview-role switch (see B-006).
+- B-003 (resolved): auth approach decided by the user on 2026-12-06: custom JWT per the Build Book (D-004). The preview-role switch (B-006) stays until Step 4 replaces it.
 - B-004 (resolved): design conflicts settled by the user: strictly follow design.md (D-005 confirmed).
 - B-005 (resolved): time tracking dropped at the user's request; no minute estimates are reported any more.
 - B-006 (open, by design until Step 4): `AuthContext` is a frontend-only preview. The Login page offers three "Recovery Manager / Agent / Admin" buttons that only switch which navigation is shown (stored in `sessionStorage`). There is no server session, no data is behind any route, and the real sign-in replaces it in Step 4. It must be removed then.
@@ -347,7 +347,7 @@ Borrower portal, AI/NLP assistant and call transcription, predictive analytics, 
 Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Wait for the user's approval of Checkpoint 1. Then Step 4 (auth) after the user's auth decision (D-004).
+Checkpoint 1 approved and auth decided (custom JWT, D-004). Waiting for the user to send the Step 4 prompt; nothing of Step 4 has been started.
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |
@@ -355,7 +355,7 @@ Wait for the user's approval of Checkpoint 1. Then Step 4 (auth) after the user'
 | D-001 | 2026-12-06 | Database: MongoDB 7 via Motor. Postgres not used. | Platform confirmed: built-in DB is MongoDB; preview has no Postgres (`psql`/`postgres` binaries absent, no psycopg/asyncpg/SQLAlchemy installed); Postgres would require a Supabase or self-hosted account. Schema keeps the Build Book meaning (paise integers, append-only records, unique keys). Tenant isolation, which the book would back with Postgres RLS, is enforced in the repository layer and tested (tests G). Limitation recorded. |
 | D-002 | 2026-12-06 | Money = integer paise (int64, `*_paise`). Not DECIMAL. | Exact, portable, no float risk; Python `Decimal` only to parse input strings; a grep for `float(` in money paths is part of the failure-recovery loop. Never mix with DECIMAL. |
 | D-003 | 2026-12-06 | IDs are UUID strings (`id`); Mongo `_id` never returned. | Matches book "internal UUIDs"; avoids ObjectId serialisation. |
-| D-004 | 2026-12-06 | OPEN: auth. Recommendation: custom auth per Build Book (bcrypt, JWT in httpOnly cookie, seeded demo users per role and org, passwords from env) | Build Book tests need deterministic users in two organisations (manager@demo.fieldcollect etc.), which are not deliverable mailboxes, so a hosted email/Google sign-in cannot create them. Counter-point: the earlier approved plan used Emergent-managed Clerk (sanikachougule18@gmail.com as Admin) and my platform rules prefer it for new auth; the support agent could not confirm Clerk in the documentation and found no documentation for custom JWT, though a standard FastAPI backend should deploy normally. Needs your choice before Step 4. |
+| D-004 | 2026-12-06 | RESOLVED by the user: custom auth per the Build Book (bcrypt, JWT in an httpOnly cookie, seeded demo users per role and organisation, passwords from env). Emergent-managed Clerk is not used. | User decision after Checkpoint 1. Implemented in Step 4; `JWT_SECRET` will be added then. |
 | D-005 | 2026-12-06 | Design conflicts resolved to the Build Book/design.md: no sidebar (header capsule navigation); failures shown in ink, no red. | design.md is the authority (global rule 4: do not invent style). The earlier approved plan said sidebar and red; tell me if you want those instead, and design.md would have to change first. |
 | D-006 | 2026-12-06 | Routes live under `/api/v1/...` (health at `/api/health`); entry file stays `backend/server.py`. | Platform ingress sends only `/api/*` to port 8001; supervisor starts `server:app`. |
 | D-007 | 2026-12-06 | Frontend stays JavaScript (CRA/CRACO), not TypeScript/Vite. | Platform template; changing the toolchain adds risk without helping the checkpoints. |

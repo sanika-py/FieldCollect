@@ -55,10 +55,10 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 - T3.3 PARTIAL: deterministic seed verified (Org A 6 + 6, Org B 1 + 1, two runs identical). The reset endpoint's guards and restore were proven only with a stubbed session; it has never run successfully through the live server because sign-in does not exist until Step 4. Becomes VERIFIED after a live admin call in Step 4.
 
 ## Blocked Tasks
-None. Open decision before T4.1: the user will decide auth before Step 4 (brain.md D-004).
+None. Auth decided: custom JWT per the Build Book (D-004). Step 4 not started.
 
 ## Remaining Tasks
 All 35.
 
 ## Next Action
-Checkpoint 1 reached: wait for the user's approval, then Step 4 (T4.1-T4.3) after the auth decision. Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Checkpoint 1 approved. Waiting for the Step 4 prompt (T4.1-T4.3, custom JWT). Checkpoints: stop for approval after Steps 3, 6, 9, 12.
