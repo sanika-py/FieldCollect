@@ -2,11 +2,11 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import admin, auth, borrowers, dashboard, loans, reconciliation, recovery, transactions, verification
-from app.core.config import APP_VERSION, CORS_ORIGINS
+from app.core.config import APP_VERSION
 from app.core.database import client, db, db_state
 from app.core.errors import install_error_handlers
 from app.core.indexes import ensure_indexes
@@ -71,15 +71,6 @@ class _CORSMiddleware(BaseHTTPMiddleware):
             response.headers["Vary"] = "Origin"
 
         return response
-
-
-@app.middleware("http")
-async def block_cross_site_writes(request: Request, call_next):
-    site = request.headers.get("sec-fetch-site")
-    # Allow same-origin and same-site (covers proxied preview environments); block only cross-site
-    if request.method in UNSAFE_METHODS and site not in (None, "same-origin", "same-site"):
-        return JSONResponse({"error": {"code": "CSRF_BLOCKED", "message": "Cross-site write requests are not allowed."}}, status_code=403)
-    return await call_next(request)
 
 
 app.add_middleware(_CORSMiddleware)
