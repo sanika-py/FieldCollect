@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only test of the new public landing page at /welcome on the preview URL, plus a regression check of the existing app. All requested checks passed. (1) Sections: all render, in this order: hero#overview (includes dashboard-preview and the 'Illustrative sample data' label), problem, workflow#how-it-works, features#features (6 cards with testids landing-feature-card-1..6, 1-indexed), decision#benefits (recover/hold/investigate), audience, trust, cta, then footer. Zero console errors or warnings. (2) Desktop 1440: the four nav anchors scroll their section to top=112px, which clears the fixed header (bottom at 80px). Sign In goes to /login. Get Started goes to / and lands on /login when logged out. hero-explore scrolls to #how-it-works. hero-sign-in, cta-access and footer-sign-in all go to /login. cta-features scrolls to #features. Keyboard focus on the nav links and buttons shows a 2px solid lime outline. (3) Mobile 390, tablet 768 and 1023 (just below the 1024 breakpoint): the desktop nav is hidden and the menu toggle is shown. The toggle opens landing-mobile-menu with aria-expanded=true. Each link scrolls to its section and closes the menu. mobile-sign-in and mobile-get-started both go to /login. scrollWidth equals the viewport width, so there is no horizontal page scroll. The toggle and the menu links show a visible focus ring. (4) Regression: Admin, Manager and Agent all log in at /login. Admin and Manager land on /dashboard and Agent on /borrowers. The nav items and role chip are correct for each role. Every allowed page loads with the correct h1. Pages a role is not allowed to see redirect to that role's home. A logged-in user visiting / goes to their dashboard. /welcome while logged in shows the landing page without the AppShell header, and Get Started then goes to that role's home. The logged-out /login page still has the app header. The 404 route still works. git diff HEAD~1 shows only additive files plus the 2 lines in App.js, so no existing screen changed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LandingHeader MobileMenu", "issue": "Pressing Escape does not close the open mobile menu, and focus is not moved into or trapped in the menu. This is a minor accessibility gap, not a blocker.", "selector": "[data-testid='landing-menu-toggle']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/welcome mobile 390, dashboard preview", "issues": ["The sample table has min-w-[560px] inside a horizontal scroll container. On a 390px screen the Reconciliation and Recommendation columns are cut off with no hint that the table scrolls. The page itself does not scroll sideways. Consider a fade or scroll hint, or a stacked layout on mobile."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: close the landing mobile menu on Escape (and optionally on a click outside it).",
+    "Optional: on mobile, add a scroll hint or a stacked layout to the dashboard-preview table."
+  ],
+  "critical_code_review_comments": [
+    "Clean and scoped. The landing CSS is all under .fc-landing, the components are small (under 85 lines each), and all URLs and paths are relative with nothing hardcoded.",
+    "The anchors use native <a href='#id'> links inside BrowserRouter. This works and the hash updates. Clicking the brand link puts '#overview' in the URL, which is harmless."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped as requested)", "frontend": "100% of the requested checks"},
+  "seed_data_creation": "None. Read-only logins only, and no data was changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The landing page is at /welcome, outside AppShell. The feature-card testids are 1-indexed (1..6). Login testids: login-email-input, login-password-input, login-submit-button. Nav testids: nav-link-{key}. Credentials are in /app/memory/test_credentials.md. Agent home is /borrowers, and Admin and Manager home is /dashboard. On the dashboard, the active nav pill takes 150ms to fade to its background colour, so a screenshot taken right after load can show it as dark on dark. That is expected and not a bug."
+}

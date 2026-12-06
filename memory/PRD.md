@@ -11,3 +11,10 @@ Verification-first debt recovery MVP for Indian lenders. No recovery action is r
 - Security findings SEC-001..SEC-006 still unfixed pending explicit go-ahead.
 - Security findings SEC-001..SEC-004 unresolved (not approved for fixing).
 - Borrower list filtering is in-memory (5000 cap); move to Mongo queries before real volumes.
+
+## 2026-12-06 — Public landing page (TESTED, iteration_16.json)
+- Route `/welcome` (public, outside AppShell). `/` stays the existing app entry (redirects to /login or role home).
+- New files: `frontend/src/pages/LandingPage.jsx`, `frontend/src/components/landing/*` (Header, Hero, DashboardPreview, Problem, Workflow, Feature, Decision, Audience, Trust, CTA, Footer, shared), `frontend/src/styles/landing.css` (scoped `.fc-landing`).
+- Only existing file changed: `frontend/src/App.js` (import + one route).
+- Sign In / Access FieldCollect -> /login; Get Started -> /. Preview figures labelled illustrative sample data; no fabricated claims.
+- Backlog: point marketing traffic/root domain at /welcome if desired; Privacy/Terms pages do not exist yet so footer omits them.

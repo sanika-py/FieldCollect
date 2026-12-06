@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { APP_ENTRY_PATH, LOGIN_PATH, NAV_LINKS, PillLink } from "./shared";
@@ -23,6 +23,12 @@ const MobileMenu = ({ onClose }) => (
 
 export const LandingHeader = () => {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <header className="fixed inset-x-0 top-4 z-40 px-4" data-testid="landing-header">
       <nav aria-label="Landing" className="mx-auto max-w-[1120px]">
