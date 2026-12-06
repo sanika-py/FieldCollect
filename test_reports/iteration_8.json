@@ -1,0 +1,38 @@
+{
+  "summary": "Step 8 retest on fresh seed data (verified clean before starting), all through the public URL. Every fix from iteration_7 works. BROWSER (MANAGER): BRW-004/005/006 cards each show an agent select (recommendation-case-agent-<id>, options 'Assign an agent…' and 'Demo Agent A') and a Create case button that is disabled until an agent is picked. A forced click without an agent does nothing and shows no error. After picking the agent, Create case on BRW-004 works: the card switches to an Open case link, the button goes away, no error shows, and /cases lists 4 rows. Inside the BRW-003 case page the embedded card shows no Open case or Create case button. BROWSER (AGENT) on BRW-003: a NOTE and then a PROMISE_TO_PAY (5000.00 by 2026-12-20) saved with no error. The card flips to Wait with the label 'Promise to pay pending'. The activity list is newest first (Escalation > Promise > Note), and in the DB the 'at' values go up by 1 ms each (10:00:00.000/.001/.002). An escalate with a short reason shows the 10-character message. A valid escalate sets the status to escalated and removes the Escalate input and button. A second escalate through the API returns 409 ALREADY_ESCALATED. After a reload there are still 3 activities (no duplicates). BROWSER (MANAGER) override of BRW-006 REFRESH_DATA to WAIT: the chip shows Wait, the sub-label reads 'Pending confirmation (rule said refresh data)' (no longer contradictory), the approval line shows the reason, and the Override button is gone. A second override and a second reject both return 409 ALREADY_DECIDED. At 390px the recommendations page has scrollWidth 390. API REGRESSION, new file test_step8b_live_regression.py, 7/7 passed: (1) agent gets 403 on approve, reject, override, POST /cases, close and assign. (2) GET /cases keeps the same order across 4 calls. (3) Org B gets 404 on approve, override, reject, case get, activity and case create, and sees no org-A recommendations or cases. (4) CALL on the BRW-002 REVIEW case returns 409 RECOVERY_NOT_ALLOWED. (5) Unauthenticated calls return 401. (6) A duplicate case returns 409 CASE_EXISTS. (7) 5 concurrent rejects on BRW-002 give exactly one 200 and four 409 ALREADY_DECIDED, so the unique index org_rec_unique works.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/v1/recommendations", "issue": "Items are sorted by the rule action (ORDER.index(i['action'])), not effective_action. An overridden BRW-006 (now Wait) is still listed with the REFRESH_DATA group, ahead of other WAIT items."},
+      {"endpoint": "GET /api/v1/cases", "issue": "Sorted by next_follow_up_at ascending, so a new case with next_follow_up_at=null (from Create case on a card) is always listed first. Probably fine, but it may be better to put nulls last."},
+      {"endpoint": "recovery/service._next_at", "issue": "The monotonic offset is clock.now() + count(activities) ms. Two activities written at the same moment on one case can get the same 'at' (count is read before insert). This is low risk."},
+      {"endpoint": "POST /api/v1/cases/{id}/escalate", "issue": "The ALREADY_ESCALATED check reads first and then updates (not atomic). Two escalations sent at the same moment could both insert an ESCALATION_REQUEST. Using a conditional update with status != ESCALATED would close this."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "RecommendationCard (overridden)", "issues": ["The sub-label 'Pending confirmation (rule said refresh data)' is accurate, but 'Pending confirmation' is the generic WAIT wording (meant for a payment awaiting confirmation). For a manager override, something like 'Waiting (manager override; rule said refresh data)' would read better. Optional."]},
+      {"screen": "Case detail", "issues": ["Still uses a native datetime-local input (follow-up) and a native date input (promise) instead of the shadcn date picker (unchanged from iteration_7)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_step8b_live_regression.py", "/app/test_reports/pytest/step8b_live.xml"],
+  "action_items": [
+    "Optional: sort recommendations by effective_action so overridden cards group with their effective action",
+    "Optional: make escalate atomic (conditional update on status) and make the activity 'at' offset safe for concurrent writes",
+    "Optional: sort cases with no follow-up date last",
+    "Optional: use the shadcn date picker for the follow-up and promise date inputs"
+  ],
+  "critical_code_review_comments": [
+    "create_case also writes borrowers.assigned_agent_id. After a manager creates a case for BRW-004, the agent can now see BRW-004 too (4 recommendations). This is intended, but it changes the agent's scope, so tests that expect exactly BRW-001..003 for the agent will fail after any Create case.",
+    "decide(): the ALREADY_DECIDED pre-check plus the DuplicateKeyError fallback are correct (the concurrency test passed). NOT_OVERRIDABLE is still checked after ALREADY_DECIDED. This is harmless."
+  ],
+  "updated_files": ["/app/backend/tests/test_step8b_live_regression.py"],
+  "success_rate": {"backend": "100% (7/7 live regression tests + escalate/decision 409s via browser fetch)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "No seed/reset run. LIVE DATA CHANGED (Demo Lender A): (1) Created case 0beace3b-0f4b-45cb-ad0b-2a876ac426a4 for BRW-004 (agent Demo Agent A, which also set BRW-004 borrowers.assigned_agent_id to the agent). (2) BRW-003 case 1eb52bb6-eabe-5b82-9e09-514aff3d38d8: NOTE 58a4df12-794b-4d69-9d5c-b80319d309b6 'TEST_ iter8 note before promise', PROMISE_TO_PAY 7d674df9-52ef-4657-a923-bd9d7d114bf6 (500000 paise by 2026-12-20, which made new rec 56a4427d-bf07-4fb5-92ac-9bfb3226aebb WAIT/PROMISE_PENDING; old PROCEED 2208b03b superseded), ESCALATION_REQUEST 7240cd68-ceab-4502-ace9-188b34e4bee2, so the case status is ESCALATED. (3) BRW-006 rec 93b058ef-4e04-4e47-99cf-27cf0d592f5b OVERRIDDEN to WAIT (reason 'TEST_ iter8 borrower confirmed fresh statement arriving'). (4) BRW-002 REVIEW rec f3182694-4697-468e-8b08-aaf28a4b73af REJECTED by the concurrency test (reason 'TEST_ iter8 regression reason, long enough'). (5) A CONTACT_BLOCKED audit row came from the blocked CALL on BRW-002, plus the matching audit_logs rows for all of the above. Untouched: BRW-001 HOLD (PENDING) and BRW-005 INVESTIGATE (PENDING, no case).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Data is no longer fresh (see seed_data_creation). Do NOT run test_step8_live_recovery.py (ordered, needs fresh seed). test_step8b_live_regression.py can be run again on any state (run with -n 0; the concurrency test skips once BRW-002 is decided). Passwords can be read inside browser_automation scripts from /app/backend/.env. Agent home is /borrowers; manager home is /dashboard.",
+  "test_credentials": "From /app/memory/test_credentials.md + backend/.env SEED_PASSWORD_* (not printed)."
+}

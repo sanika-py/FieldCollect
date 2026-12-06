@@ -24,9 +24,9 @@
 | T7.1 | Matcher and diff engine | P0 | VERIFIED | 15 | T6.2 |
 | T7.2 | Exceptions: classes, assign, resolve | P0 | VERIFIED | 10 | T7.1 |
 | T7.3 | Reconciliation UI side by side | P1 | VERIFIED | 15 | T7.1 |
-| T8.1 | Rule engine and precedence | P0 | NOT STARTED | 12 | T7.1 |
-| T8.2 | Cases, activities, follow-ups, approval | P1 | NOT STARTED | 15 | T8.1 |
-| T8.3 | Recommendation and case UI | P1 | NOT STARTED | 8 | T8.1 |
+| T8.1 | Rule engine and precedence | P0 | VERIFIED | 12 | T7.1 |
+| T8.2 | Cases, activities, follow-ups, approval | P1 | VERIFIED | 15 | T8.1 |
+| T8.3 | Recommendation and case UI | P1 | VERIFIED | 8 | T8.1 |
 | T9.1 | Dashboard from real queries | P1 | NOT STARTED | 12 | T8.1 |
 | T9.2 | Loading, empty, error states | P1 | NOT STARTED | 10 | T9.1 |
 | T9.3 | Responsive pass at 4 breakpoints | P1 | NOT STARTED | 13 | T9.1 |
@@ -87,4 +87,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 7 done. Waiting for the Step 8 prompt; Checkpoint 3 follows Step 9.
+Step 8 done and verified (iteration_7.json, iteration_8.json). Waiting for the Step 9 prompt; Checkpoint 3 follows Step 9.

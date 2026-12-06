@@ -84,7 +84,7 @@ async def list_recommendations(db, actor: Actor, action: Optional[str], borrower
         if rec and (not action or rec["action_enum"] == action):
             case = await repo.find_one("recovery_cases", {"loan_id": loan["id"]})
             items.append(_present(rec, loan, dec, case))
-    items.sort(key=lambda i: (ORDER.index(i["action"]), -(i["priority_score"] or 0), i["borrower_ref"]))
+    items.sort(key=lambda i: (ORDER.index(i["effective_action"]), -(i["priority_score"] or 0), i["borrower_ref"]))
     return {"items": items, "total": len(items)}
 
 
