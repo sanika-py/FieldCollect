@@ -30,9 +30,9 @@
 | T9.1 | Dashboard from real queries | P1 | VERIFIED | 12 | T8.1 |
 | T9.2 | Loading, empty, error states | P1 | VERIFIED | 10 | T9.1 |
 | T9.3 | Responsive pass at 4 breakpoints | P1 | VERIFIED | 13 | T9.1 |
-| T10.1 | Backend tests A-J | P0 | IN PROGRESS | 10 | T8.1 |
-| T10.2 | RBAC, tenant and security checks | P0 | IN PROGRESS | 8 | T4.2 |
-| T10.3 | Browser run, console check | P1 | IN PROGRESS | 7 | T9.3 |
+| T10.1 | Backend tests A-J | P0 | VERIFIED | 10 | T8.1 |
+| T10.2 | RBAC, tenant and security checks | P0 | VERIFIED | 8 | T4.2 |
+| T10.3 | Browser run, console check | P1 | VERIFIED | 7 | T9.3 |
 | T11.1 | Prod config, secrets, seed | P0 | NOT STARTED | 8 | T10.3 |
 | T11.2 | Deploy and live check | P0 | NOT STARTED | 12 | T11.1 |
 | T12.1 | Run 3 scenarios live | P0 | NOT STARTED | 5 | T11.2 |
@@ -42,7 +42,7 @@
 NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance test actually passed), DEFERRED. (PARTIAL is no longer used.)
 
 ## Current Progress
-28 of 35 tasks verified (T1.1-T9.3). T10.1-T10.3 IN PROGRESS (work and test reports iteration_12/13 exist in the repo but Step 10 was never closed; one open defect: input/textarea placeholders without an explicit class render #9ca3af, iteration_13). T11-T12 NOT STARTED. Time tracking dropped at the user's request.
+31 of 35 tasks verified (T1.1-T10.3). T11-T12 NOT STARTED. Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -84,7 +84,7 @@ NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance test actually passed), D
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
 ## Remaining Tasks
-T10.1-T10.3 (finish and close Step 10), T11.1-T11.2, T12.1-T12.2.
+T11.1-T11.2, T12.1-T12.2.
 
 ## Post-import re-verification (Checkpoint 2 items, run after the GitHub import)
 - Environment: the import had no backend/.env or frontend/.env and an empty database. With the user's approval both files were recreated (platform defaults for MONGO_URL, DB_NAME, CORS_ORIGINS, REACT_APP_BACKEND_URL; FRESHNESS_HOURS=24, DEMO_MODE=true, COOKIE_SECURE=true; new random JWT_SECRET and SEED_PASSWORD_*). New demo passwords are only in memory/test_credentials.md. The synthetic seed was loaded into the empty database (counts identical to brain.md) and primed with scripts/prime_demo.sh.
@@ -94,5 +94,9 @@ T10.1-T10.3 (finish and close Step 10), T11.1-T11.2, T12.1-T12.2.
 - CP2-4 background import: VERIFIED for graceful restart (second server on port 8002, throwaway database fc_durability, dropped afterwards): job QUEUED -> DONE, still DONE after restart, same key replayed (replayed true, same job id), payment rows 8 -> 10 and unchanged by the replay. Hard-kill mid-import not repeated; the earlier measured limitation B-022 still applies.
 - Auth and roles (live): all 4 demo users log in; wrong password 401 INVALID_CREDENTIALS; no cookie 401; agent sees BRW-001..003 only and gets 404 on BRW-005; Org B sees only BRW-B01 and gets 404 on an Org A borrower; agent and manager seed reset 403; agent reconciliation run 403; admin cases 403; /auth/me has no password fields.
 
+- T10.1: Build Book 15.2 tests A-J all pass in the isolated database (11 incl. the new second-agent test); full isolated suite 171 passed, 138 skipped (live files); live DB fingerprint unchanged. Test G strengthened (B-041).
+- T10.2: 401 on every non-public route, role matrix (3 roles x 38 routes), 40 malformed inputs never 500, cookie httpOnly, no token in browser storage, secrets in 0 tracked files / logs / bundle, agent 404 on another agent's borrower, Org A 404 on every Org B record and no list leak.
+- T10.3: testing agent iteration_14 (one failure: filter focus ring) and iteration_15 (fixed, 100%); 4 breakpoints, forms, empty states, keyboard path, console clean. Open design question B-042 (768 px tables scroll inside the card).
+
 ## Next Action
-Checkpoint 2 items re-verified after import. Steps 7-9 done and verified (iteration_6 to iteration_11). CHECKPOINT 3 reached; Step 10 was started (iteration_12, iteration_13) but never closed. Waiting for the user's decision on Checkpoint 3 and Step 10; no new step is started.
+STEP 10 COMPLETE. Waiting for the user's approval before Step 11 (deployment). Earlier: Checkpoint 2 items re-verified after import. Steps 7-9 done and verified (iteration_6 to iteration_11). CHECKPOINT 3 reached; Step 10 was started (iteration_12, iteration_13) but never closed. Waiting for the user's decision on Checkpoint 3 and Step 10; no new step is started.
