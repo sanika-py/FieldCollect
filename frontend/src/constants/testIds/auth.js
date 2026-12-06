@@ -25,6 +25,15 @@ export const LOGIN = {
 	registerLink: 'login-register-link',
 };
 
+export const ROLE_SELECT = {
+	root: 'role-select-page',
+	title: 'role-select-title',
+	note: 'role-select-demo-note',
+	error: 'role-select-error',
+	card: (role) => `role-select-card-${role.toLowerCase()}`,
+	button: (role) => `role-select-continue-${role.toLowerCase()}`,
+};
+
 export const REGISTER = {
 	nameInput: 'register-name-input',
 	emailInput: 'register-email-input',

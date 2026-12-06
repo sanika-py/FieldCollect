@@ -1,8 +1,10 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from app.audit.logger import log_event
-from app.core import database
+from app.core import config, database
 from app.core.errors import AppError
 from app.core.security import COOKIE_NAME, Actor, clear_session_cookie, create_token, current_user, decode_token, set_session_cookie
 from app.services.user import authenticate, public_user
@@ -18,6 +20,32 @@ class LoginRequest(BaseModel):
 @router.post("/login")
 async def login(body: LoginRequest, response: Response):
     user = await authenticate(database.db, body.email, body.password)
+    set_session_cookie(response, create_token(user))
+    return {"user": public_user(user)}
+
+
+DEMO_ACCESS_EMAILS = {"ADMIN": "admin@demo.fieldcollect", "MANAGER": "manager@demo.fieldcollect", "AGENT": "agent@demo.fieldcollect"}
+
+
+class DemoAccessRequest(BaseModel):
+    role: Literal["ADMIN", "MANAGER", "AGENT"]
+
+
+@router.get("/demo-access")
+async def demo_access_status():
+    return {"enabled": config.DEMO_ACCESS}
+
+
+# Hackathon-only: signs in as a seeded synthetic demo user. Off unless DEMO_MODE and DEMO_ACCESS are both true.
+@router.post("/demo-access")
+async def demo_access(body: DemoAccessRequest, response: Response):
+    if not config.DEMO_ACCESS:
+        raise AppError(404, "NOT_FOUND", "Not found.")
+    user = await database.db.users.find_one({"email": DEMO_ACCESS_EMAILS[body.role], "role": body.role, "active": True}, {"_id": 0})
+    if not user:
+        raise AppError(503, "DEMO_USER_MISSING", "The demo workspace is not available right now.")
+    actor = Actor(user_id=user["id"], role=user["role"], organization_id=user["organization_id"])
+    await log_event(database.db, actor, "ACCESS", "DEMO_ACCESS", "user", user["id"], None, {"role": body.role})
     set_session_cookie(response, create_token(user))
     return {"user": public_user(user)}
 

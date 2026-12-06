@@ -14,6 +14,7 @@ DB_NAME = os.environ["DB_NAME"]
 CORS_ORIGINS = os.environ["CORS_ORIGINS"].split(",")
 FRESHNESS_HOURS = int(os.environ["FRESHNESS_HOURS"])
 DEMO_MODE = os.environ["DEMO_MODE"].strip().lower() == "true"
+DEMO_ACCESS = DEMO_MODE and os.environ["DEMO_ACCESS"].strip().lower() == "true"
 JWT_SECRET = os.environ["JWT_SECRET"]
 COOKIE_SECURE = os.environ["COOKIE_SECURE"].strip().lower() == "true"
 EMERGENT_EMAIL_KEY = os.environ["EMERGENT_EMAIL_KEY"]
