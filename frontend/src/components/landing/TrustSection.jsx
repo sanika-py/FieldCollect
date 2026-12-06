@@ -13,7 +13,6 @@ const POINTS = [
 const LIMITS = [
   "Uses synthetic sample files, with no live bank, UPI, NACH or lender connections.",
   "Never collects money or contacts borrowers on its own.",
-  "Does not replace the lender's core banking or loan management system.",
 ];
 
 export const TrustSection = () => (
@@ -32,7 +31,7 @@ export const TrustSection = () => (
     </div>
     <div data-testid="landing-trust-limits" className="mt-14 rounded-panel border border-border bg-surface p-8">
       <p className="text-small font-medium text-ink">What FieldCollect does not do</p>
-      <ul className="mt-4 grid gap-3 md:grid-cols-3">
+      <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {LIMITS.map((l) => <li key={l} className="text-small leading-relaxed text-mute">{l}</li>)}
       </ul>
     </div>
