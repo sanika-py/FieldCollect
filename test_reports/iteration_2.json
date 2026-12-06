@@ -1,0 +1,35 @@
+{
+  "summary": "Step 4 (custom JWT auth + RBAC + tenant isolation) tested end-to-end via the public URL. Backend: internal pytest suite 78/78 passed; new live suite tests/test_step4_live_auth.py 22/22 passed (login for 4 accounts with correct shape/no hash, cookie flags HttpOnly/Secure/Max-Age=28800/Path=/, identical 401 body for wrong password vs unknown email, /auth/me 401 without cookie + forged token 401, logout clears cookie, agent scoped to BRW-001..003 with 404 on BRW-004..006, manager/admin see 6, Org B sees only BRW-B01, cross-tenant 404 both directions, ?organization_id ignored, seed reset 401/403/403/200 with expected counts, sessions survive reset, CSRF_BLOCKED for Sec-Fetch-Site cross-site, same-origin allowed, CORS preflight from arbitrary Origin has no Allow-Credentials, ghost-email lockout -> 429 on 6th attempt (case-insensitive), audit rows LOGIN_SUCCESS/LOGIN_FAILED/LOGOUT/SEED_RESET with stage ACCESS, correct org/role, no password or bcrypt text). Backend logs contain no passwords. Frontend at 1280px and 390px: validation errors, wrong-password form error with re-enabled button, role routing (MANAGER/ADMIN -> /dashboard, AGENT -> /borrowers), exact nav sets per role on desktop and mobile menu, role chip visible, agent redirected from /dashboard,/admin,/audit,/reconciliation; manager redirected from /admin; logged-out protected paths -> /login; reload keeps session; sign out -> /login and protected paths bounce; fc_session HttpOnly not in document.cookie; no app token in local/sessionStorage. No functional defects found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/auth/logout", "issue": "LOGOUT audit row is written from unverified-against-DB token claims (signature is verified, but a deactivated user's still-valid token can write LOGOUT). Low risk; note only."},
+      {"endpoint": "POST /api/v1/auth/logout", "issue": "Stateless JWT: token remains valid until exp (8h) after logout (known/accepted)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Header at 1280px (MANAGER)", "issues": ["7 nav links + role chip + Sign out fill the ink capsule edge-to-edge with very little breathing room; fine now but will overflow if any label grows. Consider switching to the menu below ~1280px or tightening gaps."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_step4_live_auth.py", "/app/test_reports/pytest/pytest_step4_live.xml", "/app/test_reports/pytest/pytest_step4.xml"],
+  "action_items": [
+    "Update /app/memory/test_credentials.md: it still says 'Authentication is NOT implemented yet' and mentions 'Shell preview' buttons; describe the working login + role routing now.",
+    "Optional: Login page ignores location.state.from (always routes to role home); consider returning the user to the originally requested allowed path."
+  ],
+  "critical_code_review_comments": [
+    "Security posture good: org/role taken from DB user on every request (current_user re-reads users with org+id+active), tenant filter via TenantRepo, agent scope in service layer, constant-time-ish dummy bcrypt for unknown emails, uniform 401 body.",
+    "LOGIN_FAILED is not audited for unknown emails (no organization to attribute to) - acceptable but worth documenting.",
+    "Per-email lockout applies to real accounts, so anyone can lock a known user out for 15 min with 5 bad attempts (inherent to spec; consider IP+email throttling later).",
+    "CSRF middleware also blocks Sec-Fetch-Site 'same-site'; fine for current same-origin deployment but will break if frontend and API move to sibling subdomains."
+  ],
+  "updated_files": ["/app/backend/tests/test_step4_live_auth.py"],
+  "success_rate": {"backend": "100% (78/78 internal + 22/22 live)", "frontend": "100%"},
+  "seed_data_creation": "None created. Called POST /admin/seed/reset once as ADMIN (deterministic). Ghost lockout email ghost_<rand>@demo.fieldcollect login_attempts row deleted after test. One wrong-password attempt on admin@ (counter reset by the subsequent successful login).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run live suite with: cd /app/backend && python3 -m pytest tests/test_step4_live_auth.py -n0 -q (it calls seed reset as admin and reads audit_logs; audit field is event_type, actor.{user_id,role}). Edge adds a __cf_bm Set-Cookie on every response, so check for fc_session specifically. Preview edge rewrites SameSite to None+Partitioned.",
+  "test_credentials": "From /app/backend/.env SEED_PASSWORD_*; test_credentials.md is stale (see action items)."
+}

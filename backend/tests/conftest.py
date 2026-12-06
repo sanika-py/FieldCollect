@@ -1,4 +1,5 @@
 import asyncio
+import fcntl
 import os
 
 import pytest
@@ -38,3 +39,14 @@ def run_db():
         return asyncio.run(wrapped())
 
     return runner
+
+
+@pytest.fixture
+def live_db_lock():
+    """Serialises tests that read or reset the shared app database across xdist workers."""
+    with open("/tmp/fc_live_db.lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)

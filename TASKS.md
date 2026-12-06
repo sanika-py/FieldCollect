@@ -10,10 +10,10 @@
 | T2.3 | .env.example, README stub | P2 | VERIFIED | 5 | T2.1 |
 | T3.1 | Models for all 16 tables | P0 | VERIFIED | 15 | T2.1 |
 | T3.2 | Money utils, audit logger | P0 | VERIFIED | 10 | T3.1 |
-| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | PARTIAL | 15 | T3.1 |
-| T4.1 | Login, hashing, JWT cookie | P0 | NOT STARTED | 10 | T3.3 |
-| T4.2 | Role guard, tenant and agent scoping | P0 | NOT STARTED | 10 | T4.1 |
-| T4.3 | Login UI, route guards | P1 | NOT STARTED | 5 | T4.1 |
+| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | VERIFIED | 15 | T3.1 |
+| T4.1 | Login, hashing, JWT cookie | P0 | VERIFIED | 10 | T3.3 |
+| T4.2 | Role guard, tenant and agent scoping | P0 | VERIFIED | 10 | T4.1 |
+| T4.3 | Login UI, route guards | P1 | VERIFIED | 5 | T4.1 |
 | T5.1 | Borrower and loan APIs | P0 | NOT STARTED | 15 | T4.2 |
 | T5.2 | Borrower list screen | P1 | NOT STARTED | 10 | T5.1 |
 | T5.3 | 360 profile screen | P1 | NOT STARTED | 10 | T5.1 |
@@ -42,7 +42,7 @@
 NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-8 of 35 tasks fully verified (T1.1-T1.3, T2.1-T2.3, T3.1, T3.2); 1 partial (T3.3). Time tracking dropped at the user's request.
+12 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -52,13 +52,17 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 
 - T3.1: 17 collections (16 + ledger_entries), unique keys and org-prefixed indexes verified live.
 - T3.2: money utils (31 tests) and append-only audit logger (only `log_event`) tested.
-- T3.3 PARTIAL: deterministic seed verified (Org A 6 + 6, Org B 1 + 1, two runs identical). The reset endpoint's guards and restore were proven only with a stubbed session; it has never run successfully through the live server because sign-in does not exist until Step 4. Becomes VERIFIED after a live admin call in Step 4.
+- T3.3 now VERIFIED (live admin reset 200 in Step 4). Earlier note: deterministic seed verified (Org A 6 + 6, Org B 1 + 1, two runs identical). The reset endpoint's guards and restore were proven only with a stubbed session; it has never run successfully through the live server because sign-in does not exist until Step 4. Becomes VERIFIED after a live admin call in Step 4.
+
+- T4.1: custom JWT login/logout/me, bcrypt, httpOnly cookie, 5-failure lock, audit rows; 100 tests pass; testing agent iteration_2.json found no defects.
+- T4.2: role guard, tenant scoping and agent scoping tested in the service layer and live (agent 404 on unassigned, Org A/B cross-reads 404).
+- T4.3: login page (validation, error, loading) and route guards verified at 1280 and 390 px for all three roles.
 
 ## Blocked Tasks
-None. Auth decided: custom JWT per the Build Book (D-004). Step 4 not started.
+None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
 ## Remaining Tasks
 All 35.
 
 ## Next Action
-Checkpoint 1 approved. Waiting for the Step 4 prompt (T4.1-T4.3, custom JWT). Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Step 4 done. Waiting for the Step 5 prompt; the next checkpoint is after Step 6. Checkpoints: stop for approval after Steps 3, 6, 9, 12.

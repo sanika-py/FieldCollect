@@ -10,6 +10,8 @@ import requests
 from dotenv import dotenv_values
 from pymongo import MongoClient
 
+pytestmark = pytest.mark.usefixtures("live_db_lock")
+
 FRONT_ENV = dotenv_values(Path(__file__).resolve().parents[2] / "frontend" / ".env")
 BACK_ENV = dotenv_values(Path(__file__).resolve().parents[1] / ".env")
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or FRONT_ENV["REACT_APP_BACKEND_URL"]).rstrip("/")

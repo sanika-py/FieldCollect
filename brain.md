@@ -1,6 +1,6 @@
 # FieldCollect Project Brain
 
-Last updated: Checkpoint 1 acceptance review of Step 3. Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
+Last updated: Step 4 (authentication and roles). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
 
 ## 1. Project Overview
 Verification-first debt recovery and account verification MVP for Indian banks, NBFCs and digital lenders. It consolidates borrower, loan, payment and lender-ledger records, verifies each payment, reconciles it against the lender ledger, raises exceptions, and recommends the next permissible recovery action using fixed rules. A person acts; the system never contacts a borrower or moves money. All data is synthetic and labelled.
@@ -142,7 +142,9 @@ BRW-001/002/003 are assigned to the Org A agent and have open recovery cases (00
 Mongo enforcement: unique compound indexes created at startup; every index starts with `organization_id`; extra indexes borrowers(assigned_agent_id), loan_accounts(borrower_id, dpd_bucket), payment_transactions(loan_ref_reported, txn_at), audit_logs(entity_id, at). Append-only is enforced in the repository layer (no update/delete functions exposed for those collections). Platform deviations: none in meaning; ObjectId `_id` is never returned (UUID `id` is the public key, `_id` excluded in all projections).
 
 ## 11. API Contracts
-Build Book Part 1 section 7 (base `/api/v1`; health unversioned at `/api/health`). Endpoint status (updated each step): `GET /api/health` IMPLEMENTED and TESTED (Step 2/3). `POST /api/v1/admin/seed/reset` IMPLEMENTED; guards (401 without a session, 403 for AGENT and MANAGER, 403 when DEMO_MODE is off) and the reset itself are TESTED with a stubbed session; in the running app it answers 401 until Step 4 adds sessions. Everything else: NOT IMPLEMENTED. Error body for every error: `{"error":{"code","message"}}` (AppError, HTTP and validation errors).
+Build Book Part 1 section 7 (base `/api/v1`; health unversioned at `/api/health`). Endpoint status after Step 4 (all TESTED, see section 23): `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `GET /api/v1/borrowers` (limit 1-100, skip), `GET /api/v1/borrowers/{id}` (a minimal slice built early so the tenant and agent-scope tests have something real to hit; Step 5 extends it with filters, loans and the 360 view), `POST /api/v1/admin/seed/reset` (now proven live: admin 200, agent and manager 403, no cookie 401). Earlier note, still true for everything else: NOT IMPLEMENTED.
+
+Endpoint status before Step 4 (kept for history): `GET /api/health` IMPLEMENTED and TESTED (Step 2/3). `POST /api/v1/admin/seed/reset` IMPLEMENTED; guards (401 without a session, 403 for AGENT and MANAGER, 403 when DEMO_MODE is off) and the reset itself are TESTED with a stubbed session; in the running app it answers 401 until Step 4 adds sessions. Everything else: NOT IMPLEMENTED. Error body for every error: `{"error":{"code","message"}}` (AppError, HTTP and validation errors).
 
 Groups: `/auth/{login,refresh,logout,me}`; `/users`, `/roles`; `/borrowers`, `/borrowers/{id}`; `/loans`, `/loans/{id}`, `/borrowers/{id}/loans`; `/imports`, `/imports/{id}`; `/transactions`, `/transactions/{id}`; `/verification/run`, `/verification/{id}`, `/borrowers/{id}/verification`; `/reconciliation/run`, `/reconciliation`, `/reconciliation/{id}`; `/exceptions`, `/exceptions/{id}`, `/exceptions/{id}/assign`, `/exceptions/{id}/resolve`; `/recovery/cases`, `/recovery/recommendations`, `/recovery/recommendations/{id}/approve`, `/recovery/activities`; `/dashboard/summary`; `/audit-logs`, `/audit-logs/{entity_id}`; `/reports/overview` (`?format=csv`); `/admin/seed/reset` (admin, DEMO_MODE only); `GET /api/health` (public).
 
@@ -224,18 +226,30 @@ Open design points: (a) design.md and Build Book 11.4 forbid a sidebar; the earl
 10 screens (Build Book 10): Login (hero pattern + "Sample data" DashboardPreview, desktop only), Dashboard (manager, admin), Borrowers, Borrower 360, Transaction verification, Reconciliation and exceptions, Recommendations, Case management, Audit and reports, Administration. Every control calls a real endpoint; a Roadmap panel lists deferred items as plain text.
 
 ## 17. Security and Permissions
-Role matrix: admin only for user management and seed reset; manager for approvals and dashboard; agent only for assigned borrowers and own cases; no auth -> 401; any role gets 404 for another organisation's records. Server-side checks on every route. No token in localStorage if cookie auth is used; cookie httpOnly; passwords never in responses or logs; PAN/Aadhaar/phone masked to last 4. Malware scanning of uploads deferred (limitation). Retention policy to be described in README.
+Role matrix: admin only for user management and seed reset; manager for approvals and dashboard; agent only for assigned borrowers and own cases; no auth -> 401; any role gets 404 for another organisation's record.
+
+Implemented in Step 4 (custom JWT, D-004):
+- Passwords: bcrypt (cost 12, per-user salt). Unknown emails still run a dummy bcrypt check so response time does not reveal whether an account exists; the 401 body is identical for a wrong password and an unknown email.
+- Session: JWT HS256 signed with `JWT_SECRET` (env, fail-fast), claims sub, org, role, iat, exp (8 hours), in cookie `fc_session`: HttpOnly, Secure, Path=/, Max-Age 28800, SameSite=Lax as sent by the app. The preview edge rewrites it to `SameSite=None; Partitioned` (observed in curl and in the browser); the cookie is therefore only sent from the app's own top-level site in modern browsers. No token is kept in localStorage or sessionStorage and the cookie is invisible to `document.cookie` (checked in the browser).
+- Every request re-reads the user (organisation + id + active) from the database. Role and organisation come from that row, never from the token claim or the request, so a deactivated user or a changed role takes effect at once. Forged, expired, `alg: none` and garbage tokens give 401 (tested).
+- Tenant isolation: `TenantRepo(db, actor.organization_id)` adds the organisation to every query; a filter or document naming another organisation raises. No route accepts an organisation id from the client (a query-string `organization_id` is ignored, tested).
+- Agent scope: `services/borrowers.py` adds `assigned_agent_id = actor.user_id` for AGENT in the service layer, so list and detail both enforce it; unassigned or other-org ids return 404, not 403, so existence is not revealed.
+- Lockout: 5 consecutive failures lock an email for 15 minutes (429 `ACCOUNT_LOCKED`, even with the right password); a success resets the counter; unknown emails are throttled identically (no account enumeration). State is in `login_attempts` (tenant-free security collection, unique email index).
+- Cross-site writes: a middleware answers 403 `CSRF_BLOCKED` to POST/PUT/PATCH/DELETE when the browser sends `Sec-Fetch-Site` other than `same-origin` (requests without the header, such as curl and tests, pass). CORS credentials are switched off while `CORS_ORIGINS` is `*`, so a foreign origin cannot read credentialed responses (preflight shows no Allow-Credentials).
+- Audit: LOGIN_SUCCESS, LOGIN_FAILED (known users, including the lock flag) and LOGOUT, stage ACCESS, in the user's own organisation. A failed login for an unknown email has no organisation to attach to, so it is only counted in `login_attempts` and written as an application log line without the email or password.
+- Postgres row-level security: not applicable (MongoDB).
 
 ## 18. Directory Structure
 Actual tree after Step 3 (additions to Step 2):
 ```
-backend/app/api/admin.py                    POST /api/v1/admin/seed/reset
+backend/app/api/{admin,auth,borrowers}.py   seed reset; login/logout/me; borrower list and detail
+backend/app/services/{user,borrowers}.py   authentication and lockout; agent-scoped borrower reads
 backend/app/core/{money,security,errors,indexes,repository}.py
 backend/app/models/{enums,entities}.py      17 collection models (extra=forbid, StrictInt paise)
 backend/app/schemas/admin.py
 backend/app/audit/logger.py                 log_event only
 backend/database/seed/{data,builder,run}.py
-backend/tests/{conftest,test_money,test_seed,test_audit_repo,test_admin_reset,test_step3_live_readonly}.py
+backend/tests/{conftest,test_money,test_seed,test_audit_repo,test_admin_reset,test_auth,test_step3_live_readonly,test_step4_live_auth}.py
 ```
 Frontend unchanged in Step 3. Not created yet: services/, verification/, reconciliation/, recommendations/, integrations/, recovery/, docs/.
 
@@ -244,13 +258,13 @@ Names only. Actual names differ from the Build Book where the platform requires 
 - Backend, platform-provided and protected: `MONGO_URL`, `DB_NAME`, `CORS_ORIGINS`.
 - Backend, added in Step 2 (no defaults in code; the app fails fast if missing): `FRESHNESS_HOURS` (24), `DEMO_MODE` (true).
 - Backend, added in Step 3: `SEED_PASSWORD_MANAGER`, `SEED_PASSWORD_AGENT`, `SEED_PASSWORD_ADMIN` (random preview values in backend/.env; the seed refuses to run without them; the Org B manager shares SEED_PASSWORD_MANAGER). Production values are set by the owner in Publish > Secrets.
-- Backend, listed in `.env.example` but not yet used: `JWT_SECRET` (only if custom auth is chosen at Step 4).
+- Backend, added in Step 4: `JWT_SECRET` (random 64 hex in backend/.env) and `COOKIE_SECURE` (`true`; set `false` only for plain-http local runs). Both must be added in Publish > Secrets before publishing, otherwise the backend will not start.
 - Frontend, platform-provided: `REACT_APP_BACKEND_URL`.
 - The Step 2 prompt lists `DB_URL`; the platform's protected names `MONGO_URL` and `DB_NAME` are used instead, so `.env.example` lists those two.
 - Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 8 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1, T3.2); T3.3 PARTIAL (live reset waits for Step 4 sign-in). Checkpoint 1 reached: waiting for the user's approval before Step 4.
+Mirrors `TASKS.md`. 12 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3). T3.3 became VERIFIED because the admin reset now runs live. Step 4 finished; the next checkpoint is after Step 6.
 
 ## 21. Files Created and Modified
 Step 3 created:
@@ -258,6 +272,8 @@ Step 3 created:
 - Seed: `database/{__init__.py}`, `database/seed/{__init__,data,builder,run}.py`.
 - Tests: `tests/{__init__,conftest,test_money,test_seed,test_audit_repo,test_admin_reset}.py`; the testing agent added `tests/test_step3_live_readonly.py`.
 - Docs: `/app/memory/test_credentials.md` (seed users, no login yet).
+Step 4 created: `app/services/{__init__,user,borrowers}.py`, `app/api/{auth,borrowers}.py`, `tests/test_auth.py` (11 tests); the testing agent added `tests/test_step4_live_auth.py` (22 live tests). Step 4 modified: `app/core/security.py` (real session, hashing, JWT), `app/core/config.py` (JWT_SECRET, COOKIE_SECURE, lock and session constants, version 0.4.0), `app/core/indexes.py` (`login_attempts`), `app/core/repository.py` (optional projection), `app/main.py` (routers, CSRF middleware, CORS credentials rule), `backend/.env` (JWT_SECRET, COOKIE_SECURE), `tests/conftest.py` (live-database lock, login_attempts cleanup), `tests/test_step3_live_readonly.py` (version no longer hard-coded; lock). Frontend rewritten: `context/AuthContext.jsx`, `pages/Login.jsx`, `components/layout/RoleGuard.jsx` (adds `SessionLoading`); edited `components/layout/AppHeader.jsx`, `App.js`, `constants/testIds/auth.js`. Docs: `/app/memory/test_credentials.md`, `.env.example`.
+
 Step 3 modified: `app/main.py` (error handlers, admin router, lifespan creates indexes), `app/core/config.py` (APP_VERSION 0.3.0, `DEMO_NOW`), `app/core/database.py` (`tz_aware=True`), `backend/.env` (three SEED_PASSWORD_* keys). Not touched: frontend.
 
 ## 22. Commands Executed
@@ -298,6 +314,23 @@ Other checks: reset endpoint 401 without session, 403 for AGENT/MANAGER, 403 `DE
 
 Live (preview URL): `GET /api/health` -> `{"status":"ok","db":"connected","version":"0.3.0"}`; `POST /api/v1/admin/seed/reset` -> 401 `{"error":{"code":"NOT_AUTHENTICATED",...}}`.
 
+**Step 4, real output**
+```
+$ cd /app/backend && python3 -m pytest tests -q          (run twice, final)
+100 passed, 7 warnings in 38.80s
+```
+Breakdown: test_money 31, test_seed 8, test_audit_repo 4, test_admin_reset 6, test_auth 11 (mine, throwaway DB, in-process), test_step3_live_readonly 18 and test_step4_live_auth 22 (testing agent, live preview URL). Required acceptance tests, all passing in test_auth and again live:
+1. wrong password -> 401 `INVALID_CREDENTIALS`, body identical to an unknown email, no cookie set.
+2. no cookie -> 401 `NOT_AUTHENTICATED` on /auth/me, /borrowers, /borrowers/{id}, /admin/seed/reset.
+3. agent POST /admin/seed/reset -> 403 `FORBIDDEN` (manager too); admin -> 200.
+4. agent GET BRW-004, BRW-005, BRW-006 -> 404 `NOT_FOUND`; agent list = BRW-001, BRW-002, BRW-003 only.
+5. Org A token GET Org B borrower -> 404 (and Org B token for Org A borrowers -> 404); lists never contain the other organisation; `?organization_id=` ignored; login body with an organisation id ignored.
+6. passwords, hashes and the field name `password_hash` appear in no response body and no application log line (the database driver's own DEBUG command log is off in the app).
+Extra: invalid, expired, alg-none and wrong-secret tokens 401; deactivated user 401; lockout on the 6th attempt 429, other accounts unaffected, unlock after expiry; cookie flags HttpOnly, Secure, SameSite=lax, Path=/, Max-Age=28800 (and Max-Age=0 on logout); cross-site writes 403, same-origin 200; audit rows LOGIN_FAILED, LOGIN_SUCCESS, LOGOUT in the right organisation with no password text.
+Live curl against the preview URL (before the testing agent): admin login 200 and cookie `HttpOnly; Secure; Max-Age=28800; Path=/; SameSite=None; Partitioned` (edge rewrite), agent list `['BRW-001','BRW-002','BRW-003']`, agent reset 403, **admin reset 200 with the seed counts**, logout clears the cookie, audit shows LOGIN_FAILED, LOGIN_SUCCESS x2, SEED_RESET in both organisations, LOGOUT.
+Testing agent report: `/app/test_reports/iteration_2.json` (no defects; action items below).
+One test flake found and fixed: `test_seed_reset_unauthenticated_is_401_and_changes_nothing` failed once because another pytest worker's live admin reset changed the shared app database mid-test; both live files now take a cross-process lock (`live_db_lock`) and the suite passed twice in a row afterwards.
+
 ## 24. Browser Verification
 Step 2 (screenshot tool, headless Chromium):
 - 1280 px: login, manager dashboard (7 links, role chip, Sign out all inside the capsule, no horizontal scroll), design-check page (15 chips, 3 button variants, 48 px heights).
@@ -306,6 +339,15 @@ Step 2 (screenshot tool, headless Chromium):
 - Behaviour checked: unauthenticated /dashboard redirects to /login; agent opening /dashboard is sent to /borrowers; admin sees Dashboard, Borrowers, Exceptions, Audit, Admin; unknown URL shows 404 page with a working button; Sign out clears the preview role and returns to /login.
 - Console: only the platform's PostHog "user agent looks like a bot" warnings (injected by the platform script in `index.html`); no application errors or failed requests.
 - Not yet checked: 768 px, 1440 px, keyboard-only walkthrough, screen reader behaviour (planned for the Step 9 responsive pass).
+
+**Step 4 (screenshot tool, headless Chromium, real login against the preview backend; plus the testing agent's independent run)**
+- Login form: empty submit shows both inline errors; wrong password shows the ink error banner and re-enables the button; logged-out `/dashboard` redirects to `/login`.
+- 1280 px landing and nav: Manager -> /dashboard, 7 links (Dashboard, Borrowers, Verification, Exceptions, Next steps, Cases, Audit), chip "Recovery Manager"; Agent -> /borrowers, 4 links (Borrowers, Verification, Next steps, Cases), chip "Recovery Agent"; Admin -> /dashboard, 5 links (Dashboard, Borrowers, Exceptions, Audit, Admin), chip "Operations / Admin".
+- 390 px: same three link sets inside the menu; role shown as "Signed in as ..." (screenshot checked); no horizontal scroll.
+- Agent typing /dashboard or /admin lands on /borrowers (tester also checked /audit and /reconciliation; a manager opening /admin is redirected); after Sign out every protected path returns to /login; reload keeps the session.
+- Cookie in the browser: `httpOnly: true, secure: true, sameSite: None (edge rewrite), path /`; `document.cookie` does not contain `fc_session`; localStorage holds only the platform's PostHog key.
+- Console: only the expected 401 responses for /auth/me when logged out and for the deliberate wrong password, plus the platform PostHog warnings; no application errors.
+- Not covered: the transient "Signing in..." state (too short to capture; the button is disabled and shows a spinner in code), keyboard-only walkthrough, 768 px and 1440 px.
 
 ## 25. Deployment Status
 Not deployed. Options and limits (answers from the platform support agent; items marked UNKNOWN could not be confirmed):
@@ -327,7 +369,7 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 - B-003 (resolved): auth approach decided by the user on 2026-12-06: custom JWT per the Build Book (D-004). The preview-role switch (B-006) stays until Step 4 replaces it.
 - B-004 (resolved): design conflicts settled by the user: strictly follow design.md (D-005 confirmed).
 - B-005 (resolved): time tracking dropped at the user's request; no minute estimates are reported any more.
-- B-006 (open, by design until Step 4): `AuthContext` is a frontend-only preview. The Login page offers three "Recovery Manager / Agent / Admin" buttons that only switch which navigation is shown (stored in `sessionStorage`). There is no server session, no data is behind any route, and the real sign-in replaces it in Step 4. It must be removed then.
+- B-006 (resolved in Step 4): the preview role switch is gone; real sign-in replaced it. Old text: `AuthContext` was a frontend-only preview. The Login page offers three "Recovery Manager / Agent / Admin" buttons that only switch which navigation is shown (stored in `sessionStorage`). There is no server session, no data is behind any route, and the real sign-in replaces it in Step 4. It must be removed then.
 - B-007 (open, minor): at 1024-1279 px the role chip is hidden (no room in the capsule). The role is shown from 1280 px and in the mobile menu only.
 - B-008 (open, minor): `text-muted` #777777 on white is about 4.48:1 on white, just under the WCAG AA 4.5:1 limit for small text. It is used only for non-essential helper text per Build Book 11.8; revisit in the Step 9 accessibility pass.
 - B-009 (note): `/design-check` is an unlinked QA page for tokens, buttons and chips. Decide at Step 11 whether to keep or remove it.
@@ -335,9 +377,14 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 - B-014 (open): no database-level validators, foreign keys or append-only protection (see section 23, Checkpoint 1 review). Smallest safe correction if wanted later: add `$jsonSchema` validators for the money and enum fields and a restricted database user for the app without update/delete rights on `audit_logs`; not done because it is outside the Step 3 scope and Emergent's managed Mongo user setup is unknown.
 - B-015 (open, cosmetic): template collection `status_checks` remains in the app database.
 - B-016 (fixed in the review): README still said "Step 2"; updated.
-- B-011 (open, by design): `POST /api/v1/admin/seed/reset` cannot succeed in the running app until Step 4 provides sessions; it is proven with a stubbed session in tests.
+- B-011 (resolved in Step 4): the admin reset now succeeds live (admin 200, agent and manager 403, no cookie 401).
 - B-012 (open, minor): reset is not atomic (validated before any delete, but a database failure midway leaves partial data) and rewrites both demo organisations whoever asks; the audit row is written to both. Revisit at Step 4.
 - B-013 (open, minor): `backend/.env` holds the preview seed passwords and is not listed in any .gitignore (it is untracked today). Check before any GitHub export.
+- B-017 (open, accepted): JWTs are stateless, so Sign out clears the cookie but a copied token stays valid until it expires (8 h). A server-side revocation list or short-lived tokens with refresh would fix it; the Build Book's `/auth/refresh` is not built.
+- B-018 (open, accepted): a per-email lock lets anyone lock a known account for 15 minutes with 5 bad passwords. Adding an IP + email throttle is the usual fix.
+- B-019 (open, note): the preview edge sends the cookie as `SameSite=None; Partitioned` instead of Lax. The CSRF guard (`Sec-Fetch-Site`) plus disabled CORS credentials compensate; the guard also blocks `same-site`, so it must be revisited if the frontend and API ever sit on sibling subdomains.
+- B-020 (open, minor): LOGOUT is audited from the verified token claims without re-checking the user row, and failed logins for unknown emails have no audit row (no organisation to attach to).
+- B-021 (open, minor): after login the app always goes to the role's home page; it ignores the page the user originally asked for. The 7-link manager header at 1280 px has little spare room.
 - Dev-server note: after many new files were written at once, the CRA dev server served CSS without the new utilities until it was restarted once. Restart the frontend if styles look missing.
 
 ## 27. Deferred Features
@@ -347,7 +394,7 @@ Borrower portal, AI/NLP assistant and call transcription, predictive analytics, 
 Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Checkpoint 1 approved and auth decided (custom JWT, D-004). Waiting for the user to send the Step 4 prompt; nothing of Step 4 has been started.
+Step 4 complete and tested. Next: Step 5 (borrower and loan APIs, borrower list and 360 view) when the user sends the prompt. Do not start before then. The next checkpoint is after Step 6.
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |
@@ -372,3 +419,9 @@ Checkpoint 1 approved and auth decided (custom JWT, D-004). Waiting for the user
 | D-018 | 2026-12-06 | Seed reset deletes only rows of the two demo organisations and never touches `audit_logs`; the reset also writes an audit row in each demo organisation. | Append-only audit must survive resets; a destructive operation stays narrowly filtered, admin-only and demo-mode-only. |
 | D-019 | 2026-12-06 | Password hashes: bcrypt with per-user random salt; a reset reuses the stored hash when the env password still verifies. | Keeps reseeding deterministic without weakening hashing with a fixed salt. |
 | D-020 | 2026-12-06 | Until Step 4, `current_user` always raises 401. | No unauthenticated destructive endpoint; the auth choice is the user's. |
+| D-021 | 2026-12-06 | Login lock: 5 consecutive failures lock an email for 15 minutes; applies to unknown emails identically; counter stored in tenant-free `login_attempts`. | Spec asks for rate-limit or lock after 5 failures; identical treatment avoids account enumeration. DoS risk accepted (B-018). |
+| D-022 | 2026-12-06 | Role and organisation are re-read from the users collection on every request; the JWT carries only identity and expiry in practice. | Deactivation and role changes apply immediately; a forged claim cannot elevate. |
+| D-023 | 2026-12-06 | Added a `Sec-Fetch-Site` cross-site write guard and disabled CORS credentials while CORS_ORIGINS is `*`. | The preview edge rewrites the cookie to SameSite=None, removing the Lax protection the app asked for. |
+| D-024 | 2026-12-06 | Minimal `GET /api/v1/borrowers` and `/borrowers/{id}` built in Step 4. | The required tenant and agent-scope tests need a real endpoint; Step 5 extends it. |
+| D-025 | 2026-12-06 | No `/auth/refresh`; single 8 h session. | Not in the Step 4 spec; revisit with B-017. |
+| D-026 | 2026-12-06 | Other-organisation and unassigned records return 404, not 403. | Does not reveal that a record exists. |
