@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 export const LOGIN_PATH = "/login";
-export const APP_ENTRY_PATH = "/";
+export const APP_ENTRY_PATH = "/login";
 
 export const NAV_LINKS = [
   { id: "overview", label: "Overview" },

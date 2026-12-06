@@ -16,6 +16,9 @@ FRESHNESS_HOURS = int(os.environ["FRESHNESS_HOURS"])
 DEMO_MODE = os.environ["DEMO_MODE"].strip().lower() == "true"
 JWT_SECRET = os.environ["JWT_SECRET"]
 COOKIE_SECURE = os.environ["COOKIE_SECURE"].strip().lower() == "true"
+EMERGENT_EMAIL_KEY = os.environ["EMERGENT_EMAIL_KEY"]
+EMAIL_FROM_NAME = os.environ["EMAIL_FROM_NAME"]
+DEMO_REQUEST_NOTIFY_EMAIL = os.environ["DEMO_REQUEST_NOTIFY_EMAIL"]
 
 SESSION_HOURS = 8
 MAX_FAILED_LOGINS = 5

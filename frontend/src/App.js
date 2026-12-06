@@ -15,6 +15,8 @@ import DesignCheck from "@/pages/DesignCheck";
 import LandingPage from "@/pages/LandingPage";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import Terms from "@/pages/Terms";
 import Reconciliation from "@/pages/Reconciliation";
 import Recommendations from "@/pages/Recommendations";
 import Verification from "@/pages/Verification";
@@ -30,10 +32,10 @@ const PAGES = {
   admin: Admin,
 };
 
-const Start = () => {
+const Home = () => {
   const { user, loading } = useAuth();
   if (loading) return <SessionLoading />;
-  return <Navigate to={user ? homePathFor(user.role) : "/login"} replace />;
+  return user ? <Navigate to={homePathFor(user.role)} replace /> : <LandingPage />;
 };
 
 function App() {
@@ -41,9 +43,11 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/" element={<Home />} />
           <Route path="/welcome" element={<LandingPage />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route element={<AppShell />}>
-            <Route path="/" element={<Start />} />
             <Route path="/login" element={<Login />} />
             <Route path="/design-check" element={<DesignCheck />} />
             {NAV_ITEMS.map(({ key, path, roles }) => {

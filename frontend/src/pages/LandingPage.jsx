@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import "@/styles/landing.css";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingHero } from "@/components/landing/LandingHero";
@@ -7,10 +9,15 @@ import { FeatureSection } from "@/components/landing/FeatureSection";
 import { DecisionSection } from "@/components/landing/DecisionSection";
 import { AudienceSection } from "@/components/landing/AudienceSection";
 import { TrustSection } from "@/components/landing/TrustSection";
+import { DemoRequestSection } from "@/components/landing/DemoRequestSection";
 import { LandingCTA } from "@/components/landing/LandingCTA";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function LandingPage() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   return (
     <div className="fc-landing min-h-screen bg-white text-ink" data-testid="landing-page">
       <LandingHeader />
@@ -22,6 +29,7 @@ export default function LandingPage() {
         <DecisionSection />
         <AudienceSection />
         <TrustSection />
+        <DemoRequestSection />
         <LandingCTA />
       </main>
       <LandingFooter />
