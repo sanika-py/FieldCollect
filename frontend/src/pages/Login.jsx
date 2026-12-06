@@ -84,7 +84,7 @@ export default function Login() {
           {errors.password && <p id="login-password-error" data-testid={LOGIN.passwordError} className="text-small text-ink">{errors.password}</p>}
         </div>
         {serverError && (
-          <p data-testid={LOGIN.formError} role="alert" className="rounded-control bg-ink px-4 py-3 text-small text-white">
+          <p data-testid={LOGIN.formError} role="alert" className="rounded-control border border-red-200 bg-red-50 px-4 py-3 text-small text-red-700">
             {serverError}
           </p>
         )}
