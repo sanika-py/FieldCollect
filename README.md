@@ -1,4 +1,4 @@
-**# FieldCollect
+# FieldCollect
 
 ### Verification-First Loan Recovery Decision Support System
 
@@ -535,5 +535,4 @@ python -m venv venv
 
 Activate the virtual environment.
 
-**
 **
