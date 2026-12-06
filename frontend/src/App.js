@@ -12,6 +12,7 @@ import Dashboard from "@/pages/Dashboard";
 import ExceptionDetail from "@/pages/ExceptionDetail";
 import CaseDetail from "@/pages/CaseDetail";
 import DesignCheck from "@/pages/DesignCheck";
+import LandingPage from "@/pages/LandingPage";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
 import Reconciliation from "@/pages/Reconciliation";
@@ -40,6 +41,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/welcome" element={<LandingPage />} />
           <Route element={<AppShell />}>
             <Route path="/" element={<Start />} />
             <Route path="/login" element={<Login />} />

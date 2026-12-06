@@ -1,0 +1,66 @@
+/* Scoped to the public landing page only. Uses existing tokens from design-tokens.css. */
+.fc-landing section[id] { scroll-margin-top: 112px; }
+
+.fc-landing .fc-rise { animation: fc-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fc-landing .fc-rise-1 { animation-delay: 0.08s; }
+.fc-landing .fc-rise-2 { animation-delay: 0.16s; }
+.fc-landing .fc-rise-3 { animation-delay: 0.26s; }
+
+.fc-landing .fc-float { animation: fc-float 6s ease-in-out infinite; }
+
+.fc-landing .fc-lift { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+.fc-landing .fc-lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-card); }
+
+.fc-landing .fc-focus:focus-visible {
+  outline: 2px solid var(--color-key-lime);
+  outline-offset: 3px;
+}
+.fc-landing .fc-focus-dark:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.fc-landing .fc-grid-bg {
+  background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes fc-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fc-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.fc-landing) { scroll-behavior: auto; }
+  .fc-landing .fc-rise, .fc-landing .fc-float { animation: none; }
+  .fc-landing .fc-lift, .fc-landing .fc-lift:hover { transition: none; transform: none; }
+}
+
+/* Tinted helpers: theme colours are CSS variables, so Tailwind opacity modifiers do not apply. */
+.fc-landing .fc-t-white-80 { color: color-mix(in srgb, var(--color-white) 80%, transparent); }
+.fc-landing .fc-t-white-70 { color: color-mix(in srgb, var(--color-white) 72%, transparent); }
+.fc-landing .fc-t-white-80:hover, .fc-landing .fc-t-white-70:hover { color: var(--color-white); }
+.fc-landing .fc-t-white-60 { color: color-mix(in srgb, var(--color-white) 64%, transparent); }
+.fc-landing .fc-t-ink-80 { color: color-mix(in srgb, var(--color-ink) 80%, transparent); }
+.fc-landing .fc-b-white-10 { border-color: color-mix(in srgb, var(--color-white) 12%, transparent); }
+.fc-landing .fc-b-white-25 { border-color: color-mix(in srgb, var(--color-white) 28%, transparent); }
+.fc-landing .fc-b-white-25:hover { border-color: color-mix(in srgb, var(--color-white) 60%, transparent); }
+.fc-landing .fc-bg-white-5 { background-color: color-mix(in srgb, var(--color-white) 5%, transparent); }
+.fc-landing .fc-bg-white-10 { background-color: color-mix(in srgb, var(--color-white) 10%, transparent); }
+.fc-landing .fc-hover-white-10:hover { background-color: color-mix(in srgb, var(--color-white) 10%, transparent); }
+.fc-landing .fc-hover-white-40:hover { background-color: color-mix(in srgb, var(--color-white) 40%, transparent); }
+.fc-landing .fc-hover-ink:hover { background-color: color-mix(in srgb, var(--color-ink) 85%, var(--color-white)); }
+.fc-landing .fc-b-ink-15 { border-color: color-mix(in srgb, var(--color-ink) 15%, transparent); }
+.fc-landing .fc-b-ink-15:hover { border-color: color-mix(in srgb, var(--color-ink) 40%, transparent); }
+.fc-landing .fc-b-ink-25 { border-color: color-mix(in srgb, var(--color-ink) 28%, transparent); }
+.fc-landing .fc-b-lime { border-color: color-mix(in srgb, var(--color-key-lime) 45%, transparent); }
+.fc-landing .fc-hover-b-lime:hover { border-color: color-mix(in srgb, var(--color-key-lime) 55%, transparent); }
+.fc-landing .fc-amber-soft { background-color: color-mix(in srgb, var(--color-chart-amber) 11%, var(--color-white)); border-color: color-mix(in srgb, var(--color-chart-amber) 32%, transparent); }
+.fc-landing .fc-amber-chip { background-color: color-mix(in srgb, var(--color-chart-amber) 24%, var(--color-white)); }
+.fc-landing .fc-purple-soft { background-color: color-mix(in srgb, var(--color-chart-purple) 5%, var(--color-white)); border-color: color-mix(in srgb, var(--color-chart-purple) 20%, transparent); }
+.fc-landing .fc-purple-chip { background-color: color-mix(in srgb, var(--color-chart-purple) 11%, var(--color-white)); }
+.fc-landing .fc-wave { color: var(--color-ink); opacity: 0.1; }
