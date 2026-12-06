@@ -5,7 +5,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, borrowers
+from app.api import admin, auth, borrowers, loans
 from app.core.config import APP_VERSION, CORS_ORIGINS
 from app.core.database import client, db, db_state
 from app.core.errors import install_error_handlers
@@ -36,6 +36,7 @@ app.include_router(api_router)
 app.include_router(admin.router)
 app.include_router(auth.router)
 app.include_router(borrowers.router)
+app.include_router(loans.router)
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 

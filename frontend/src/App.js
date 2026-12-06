@@ -5,6 +5,7 @@ import { RoleGuard, SessionLoading } from "@/components/layout/RoleGuard";
 import { NAV_ITEMS, homePathFor } from "@/utils/navigation";
 import Admin from "@/pages/Admin";
 import Audit from "@/pages/Audit";
+import BorrowerProfile from "@/pages/BorrowerProfile";
 import Borrowers from "@/pages/Borrowers";
 import Cases from "@/pages/Cases";
 import Dashboard from "@/pages/Dashboard";
@@ -55,6 +56,7 @@ function App() {
                 />
               );
             })}
+            <Route path="/borrowers/:borrowerId" element={<RoleGuard roles={["MANAGER", "AGENT", "ADMIN"]}><BorrowerProfile /></RoleGuard>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

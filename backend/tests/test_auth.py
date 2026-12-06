@@ -115,7 +115,7 @@ def test_agent_sees_only_assigned_borrowers(run_db, monkeypatch):
             assert refs == ["BRW-001", "BRW-002", "BRW-003"]
             assert len((await manager.get(f"{BASE}/borrowers")).json()["items"]) == 6
             assigned = await agent.get(f"{BASE}/borrowers/{d.sid('borrower', 'A', 'BRW-001')}")
-            assert assigned.status_code == 200 and assigned.json()["borrower_ref"] == "BRW-001"
+            assert assigned.status_code == 200 and assigned.json()["profile"]["borrower_ref"] == "BRW-001"
             for ref in ("BRW-004", "BRW-005", "BRW-006"):
                 r = await agent.get(f"{BASE}/borrowers/{d.sid('borrower', 'A', ref)}")
                 assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND", ref

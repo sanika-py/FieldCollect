@@ -27,3 +27,15 @@ ActivityType = Literal["CALL", "VISIT", "NOTE", "PROMISE_TO_PAY", "ESCALATION_RE
 RecommendationAction = Literal[
     "PROCEED", "HOLD", "WAIT", "REVIEW", "INVESTIGATE", "REFRESH_DATA", "INSUFFICIENT_EVIDENCE"
 ]
+
+VERIFICATION_SEVERITY = ("FAILED", "DUPLICATE", "MISMATCH", "STALE_DATA", "UNVERIFIED", "PENDING_CONFIRMATION", "MANUAL_REVIEW", "VERIFIED")
+
+
+def dpd_bucket(dpd: int) -> str:
+    if dpd <= 0:
+        return "Current"
+    if dpd <= 30:
+        return "1-30"
+    if dpd <= 60:
+        return "31-60"
+    return "61-90" if dpd <= 90 else "90+"

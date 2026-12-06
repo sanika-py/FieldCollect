@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app.core.config import DEMO_NOW
 from app.core.money import rupees_to_paise
+from app.models.enums import dpd_bucket
 
 NS = uuid.UUID("f1e1d0c0-0000-4000-8000-00000000fc01")
 ORG_A, ORG_B = "A", "B"
@@ -75,16 +76,6 @@ def add_months(d: date, months: int) -> date:
     index = d.month - 1 + months
     year, month = d.year + index // 12, index % 12 + 1
     return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))
-
-
-def dpd_bucket(dpd: int) -> str:
-    if dpd <= 0:
-        return "Current"
-    if dpd <= 30:
-        return "1-30"
-    if dpd <= 60:
-        return "31-60"
-    return "61-90" if dpd <= 90 else "90+"
 
 
 def build_schedule(spec: dict, today: date) -> list[dict]:

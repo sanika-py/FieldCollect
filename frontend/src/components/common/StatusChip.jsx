@@ -24,6 +24,14 @@ export const STATUS_MAP = {
   WAIT: { label: "Wait", tone: "attention" },
   REFRESH_DATA: { label: "Refresh data", tone: "attention" },
   INSUFFICIENT_EVIDENCE: { label: "Insufficient evidence", tone: "neutral" },
+  PAID: { label: "Paid", tone: "verified" },
+  PARTIAL: { label: "Partly paid", tone: "attention" },
+  OVERDUE: { label: "Overdue", tone: "blocking" },
+  UPCOMING: { label: "Upcoming", tone: "neutral" },
+  SRC_SUCCESS: { label: "Source: success", tone: "neutral" },
+  SRC_PENDING: { label: "Source: pending", tone: "attention" },
+  SRC_FAILED: { label: "Source: failed", tone: "blocking" },
+  SRC_REVERSED: { label: "Source: reversed", tone: "blocking" },
 };
 
 export const StatusChip = ({ status, className }) => {

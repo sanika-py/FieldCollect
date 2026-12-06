@@ -101,7 +101,7 @@ def test_agent_scope(sessions, admin_ids):
         r = sessions["AGENT"].get(f"{API}/borrowers/{admin_ids[ref]}", timeout=30)
         assert r.status_code == 404
     r = sessions["AGENT"].get(f"{API}/borrowers/{admin_ids['BRW-001']}", timeout=30)
-    assert r.status_code == 200 and r.json()["borrower_ref"] == "BRW-001"
+    assert r.status_code == 200 and r.json()["profile"]["borrower_ref"] == "BRW-001"
 
 
 def test_manager_admin_see_six(sessions, admin_ids):
