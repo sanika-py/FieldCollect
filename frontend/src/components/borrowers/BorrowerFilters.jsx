@@ -3,7 +3,7 @@ import { BORROWERS } from "@/constants/testIds";
 import { PillButton } from "@/components/common/PillButton";
 import { STATUS_MAP } from "@/components/common/StatusChip";
 
-const PILL = "h-10 rounded-pill border bg-white px-4 text-small text-ink focus-visible:outline-none";
+const PILL = "h-10 rounded-pill border bg-white px-4 text-small text-ink";
 const VERIFICATION = ["VERIFIED", "PENDING_CONFIRMATION", "MISMATCH", "DUPLICATE", "FAILED", "STALE_DATA", "MANUAL_REVIEW", "UNVERIFIED"];
 const BUCKETS = ["Current", "1-30", "31-60", "61-90", "90+"];
 
