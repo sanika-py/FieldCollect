@@ -11,8 +11,8 @@ const columns = [
   { key: "payment", label: "Payment", render: (e) => <span>{e.txn_ref}<span className="block text-label text-mute">{e.source_code}</span></span> },
   { key: "diff", label: "Difference", align: "right", render: (e) => <span className="whitespace-nowrap">{diffText(e.diff_paise)}</span> },
   { key: "status", label: "Status", render: (e) => <StatusChip status={`EX_${e.status}`} /> },
-  { key: "assignee", label: "Assigned to", render: (e) => e.assigned_to?.full_name || <span className="text-mute">Nobody yet</span> },
-  { key: "opened", label: "Opened", render: (e) => formatDate(e.opened_at) },
+  { key: "assignee", label: "Assignee", render: (e) => <span className="whitespace-nowrap">{e.assigned_to?.full_name || <span className="text-mute">Nobody yet</span>}</span> },
+  { key: "opened", label: "Opened", render: (e) => <span className="whitespace-nowrap">{formatDate(e.opened_at)}</span> },
 ];
 
 export const ExceptionsTable = ({ items }) => (

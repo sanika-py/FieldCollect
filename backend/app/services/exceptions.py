@@ -70,7 +70,8 @@ async def assign(db, actor: Actor, exception_id: str, assignee_id: str) -> dict:
     user = await repo.find_one("users", {"id": assignee_id, "active": True, "role": {"$in": list(ASSIGNABLE_ROLES)}})
     if not user:
         raise AppError(422, "INVALID_ASSIGNEE", "Choose an active manager or agent of your organisation.")
-    await repo.update_one("exceptions", {"id": exception_id}, {"status": "ASSIGNED", "assigned_to": user["id"], "updated_at": datetime.now(timezone.utc)})
+    if not await repo.update_one("exceptions", {"id": exception_id, "status": {"$in": ["OPEN", "ASSIGNED"]}}, {"status": "ASSIGNED", "assigned_to": user["id"], "updated_at": datetime.now(timezone.utc)}):
+        raise AppError(409, "ALREADY_RESOLVED", "This exception was resolved while you were assigning it.")
     await log_event(db, actor, "RECONCILE", "EXCEPTION_ASSIGNED", "exception", exception_id, {"status": exc["status"], "assigned_to": exc.get("assigned_to")}, {"status": "ASSIGNED", "assigned_to": user["id"], "assignee_name": user["full_name"]})
     return await get_exception(db, actor, exception_id)
 
@@ -83,7 +84,8 @@ async def resolve(db, actor: Actor, exception_id: str, note: str, evidence_refs:
     if exc["status"] == "RESOLVED":
         raise AppError(409, "ALREADY_RESOLVED", "This exception is already resolved.")
     now = datetime.now(timezone.utc)
-    await repo.update_one("exceptions", {"id": exception_id}, {"status": "RESOLVED", "resolution_note": note, "evidence_refs": evidence_refs, "resolved_by": actor.user_id, "resolved_at": now, "updated_at": now})
+    if not await repo.update_one("exceptions", {"id": exception_id, "status": {"$in": ["OPEN", "ASSIGNED"]}}, {"status": "RESOLVED", "resolution_note": note, "evidence_refs": evidence_refs, "resolved_by": actor.user_id, "resolved_at": now, "updated_at": now}):
+        raise AppError(409, "ALREADY_RESOLVED", "This exception is already resolved.")
     await log_event(db, actor, "RECONCILE", "EXCEPTION_RESOLVED", "exception", exception_id, {"status": exc["status"], "assigned_to": exc.get("assigned_to")},
                     {"status": "RESOLVED", "resolution_note": note, "evidence_refs": evidence_refs, "resolved_by": actor.user_id})
     return await get_exception(db, actor, exception_id)

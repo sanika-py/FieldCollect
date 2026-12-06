@@ -199,3 +199,30 @@ def test_fuzzy_match_and_allocation_rules_through_the_api(run_db, monkeypatch):
             assert ("BRW-003", "PAYMENT_NOT_IN_LEDGER") not in kinds and ("BRW-002", "ALLOCATION_UNKNOWN") not in kinds
 
     run_db(body)
+
+
+def test_unknown_ids_and_lost_races_return_clean_errors(run_db, monkeypatch):
+    import asyncio
+
+    async def body(db):
+        await prepare(db, monkeypatch)
+        agent = await db.users.find_one({"email": "agent@demo.fieldcollect"})
+        async with client() as m:
+            await login(m, "manager")
+            assert (await m.post(f"{BASE}/reconciliation/run", json={"borrower_id": "nope"})).status_code == 404
+            assert (await m.post(f"{BASE}/exceptions/nope/assign", json={"assignee_id": agent["id"]})).status_code == 404
+            assert (await m.post(f"{BASE}/exceptions/nope/resolve", json={"resolution_note": "Does not exist", "evidence_refs": ["x"]})).status_code == 404
+            assert (await m.get(f"{BASE}/reconciliation/nope")).status_code == 404
+            await run_all(m)
+            exc = (await exceptions(m))["items"][0]
+            payload = {"resolution_note": "Two people resolve at once", "evidence_refs": ["LED-1"]}
+            first, second = await asyncio.gather(m.post(f"{BASE}/exceptions/{exc['id']}/resolve", json=payload), m.post(f"{BASE}/exceptions/{exc['id']}/resolve", json=payload))
+            assert sorted([first.status_code, second.status_code]) == [200, 409]
+            assert await db.audit_logs.count_documents({"entity_id": exc["id"], "event_type": "EXCEPTION_RESOLVED"}) == 1
+            assert (await db.exceptions.find_one({"id": exc["id"]}))["status"] == "RESOLVED"
+            other = (await exceptions(m, status="OPEN"))["items"][0]
+            await db.exceptions.update_one({"id": other["id"]}, {"$set": {"status": "RESOLVED"}})  # resolved by someone else just before the assign lands
+            assert (await m.post(f"{BASE}/exceptions/{other['id']}/assign", json={"assignee_id": agent["id"]})).status_code == 409
+            assert (await db.exceptions.find_one({"id": other["id"]}))["status"] == "RESOLVED"
+
+    run_db(body)

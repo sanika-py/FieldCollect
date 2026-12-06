@@ -1,0 +1,37 @@
+{
+  "summary": "Step 7 (reconciliation + exceptions) tested. Isolated backend suite: 142/142 passed. New live read-only API suite (test_step7_live_reconciliation_readonly.py): 20/20 passed. It checks the 4 expected exceptions with exact paise (BRW-001 PAYMENT_NOT_IN_LEDGER 850000; BRW-002 AMOUNT_DIFFERENCE 50000 = 1200000-1150000; BRW-005 DUPLICATE_REFERENCE with payments still 2; BRW-006 STALE_SOURCE), the detail comparison states (BRW-001 all MISSING; BRW-002 amount DIFFERENT and the rest MATCH), BRW-003 MATCHED/PROVISIONAL, BRW-004 NOT_IN_LEDGER with no exception, the filters, agent 403 on all 8 endpoints, unauthenticated 401, Org B isolation (0 exceptions, 404 on Org A ids, disjoint assignees), admin access, 9 resolve-validation 422 cases and invalid assign 422/404. The one allowed live write: exception 8cad5f3b-a5f1-482e-b96a-7fc8dab4b604 (BRW-006 STALE_SOURCE) was assigned to the agent (812dee40-...); it is now ASSIGNED and has an EXCEPTION_ASSIGNED audit entry. Frontend checks all passed: manager list (4 rows, correct chips, '₹500.00 (50,000 paise)', '₹8,50,000 paise' grouping), status/type filters, empty state + Clear filters, row navigation, panels aligned at 1280 (same y and 72px height per row), BRW-002 amount row highlighted, BRW-001 Missing/Unmatched states, assign button disabled until a person is chosen, resolve validation messages, intercepted resolve success showing the resolution summary, a 500 on resolve showing an error, a 500 on the list showing error + retry, a 500 on run showing the run error, detail 500/404 states, 390 mobile cards and stacked panels with no horizontal scroll, the agent having no nav item and being redirected to /borrowers, admin list and detail. No emoji. Console errors were only the known 401 session probe and the 500s I injected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/exceptions/{id}/resolve and /assign", "issue": "Not atomic: update_one filters only by id, not status != RESOLVED, so two concurrent resolves both succeed and write two EXCEPTION_RESOLVED audit rows. An assign racing a resolve can also flip a RESOLVED exception back to ASSIGNED. Fix: add status $in OPEN/ASSIGNED to the update filter and return 409 when matched_count==0."},
+      {"endpoint": "engine summary text", "issue": "The AMOUNT_DIFFERENCE summary reads '... (50000 paise)' without Indian grouping, while the UI elsewhere shows '50,000 paise'. Cosmetic inconsistency."},
+      {"endpoint": "live data state", "issue": "Org B has 0 reconciliation_records on the live DB because reconciliation has only been run for Org A. The 'BRW-B01 MATCHED' expectation is verified only in the isolated tests. Not a code bug."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/reconciliation table at 1280", "issues": ["Columns are cramped: the 'Assigned to' header, the 'Nobody yet' text, borrower names and the 'Opened' date wrap onto 2 lines. Consider whitespace-nowrap on the date and assignee or shorter column content."]},
+      {"screen": "Exception detail for DUPLICATE_REFERENCE / STALE_SOURCE", "issues": ["All 4 comparison rows show 'Matches', so nothing in the panels shows the problem; only the summary text does. Consider a row or note that highlights the duplicate reference or the stale last_sync_at."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_step7_live_reconciliation_readonly.py", "/app/test_reports/pytest/step7_isolated.xml", "/app/test_reports/pytest/step7_live.xml"],
+  "action_items": [
+    "Make resolve/assign updates conditional on status OPEN/ASSIGNED and return 409 on a lost race (low priority).",
+    "Add tests/test_step7_live_reconciliation_readonly.py to the --ignore list of the isolated-suite command, because it hits the live DB.",
+    "Optional: use Indian grouping for the paise number in the summary text; improve the table column wrapping; give DUPLICATE_REFERENCE/STALE_SOURCE detail panels a visible cue."
+  ],
+  "critical_code_review_comments": [
+    "services/exceptions.resolve/assign: read-then-write without a status guard (race noted above).",
+    "ResolveForm evidence textarea has no client-side cap (backend allows at most 20 refs of 200 chars). Overflow gives a generic server 422 message; acceptable.",
+    "AssignForm keeps the submit button enabled for the current assignee, which allows a no-op reassign to the same person and writes an extra audit row.",
+    "Test gaps in the isolated suites: no concurrent resolve/assign test, no run with an unknown borrower_id (404) test, no resolve/assign on an unknown id (404) test. The live suite now covers the unknown-id 404 for assign only."
+  ],
+  "updated_files": ["/app/backend/tests/test_step7_live_reconciliation_readonly.py"],
+  "success_rate": {"backend": "100% (142 isolated + 20 live)", "frontend": "100%"},
+  "seed_data_creation": "None. Single allowed live write: BRW-006 STALE_SOURCE exception 8cad5f3b-a5f1-482e-b96a-7fc8dab4b604 assigned to agent (status now ASSIGNED). No run/import/verification/reset/resolve was sent; successes and failures were simulated via Playwright route interception.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live DB: Org A has 7 reconciliation records and 4 exceptions (3 OPEN, 1 ASSIGNED = BRW-006 to Demo Agent A). Org B has none. The live suite tolerates an ASSIGNED BRW-006. Run it with -n0. Exception ids: BRW-001 6ba55a0b..., BRW-002 2089d8e7..., BRW-005 99841fbd..., BRW-006 8cad5f3b...."
+}

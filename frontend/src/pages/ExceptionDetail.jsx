@@ -47,7 +47,7 @@ export default function ExceptionDetail() {
               <span data-testid={EXC.status}><StatusChip status={`EX_${e.status}`} /></span>
               <span className="text-label text-mute">{e.borrower?.full_name} · {e.borrower?.borrower_ref} · {e.loan_ref} · opened {formatDateTime(e.opened_at)}</span>
             </div>
-            <p data-testid={EXC.summaryText} className="text-body text-ink">{e.summary}</p>
+            <div className="rounded-card border border-ink bg-lime-soft p-4"><p className="text-label text-mute">What needs attention</p><p data-testid={EXC.summaryText} className="text-body text-ink">{e.summary}</p></div>
           </div>
           {recon && <ComparePanels recon={recon} />}
           <div className="grid gap-4 md:grid-cols-3">

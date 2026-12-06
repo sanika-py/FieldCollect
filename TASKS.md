@@ -21,9 +21,9 @@
 | T6.2 | Normaliser and 10 checks | P0 | VERIFIED | 18 | T6.1 |
 | T6.3 | Verification API and UI | P0 | VERIFIED | 12 | T6.2 |
 | T6.4 | Verification audit events | P0 | VERIFIED | 8 | T6.2 |
-| T7.1 | Matcher and diff engine | P0 | NOT STARTED | 15 | T6.2 |
-| T7.2 | Exceptions: classes, assign, resolve | P0 | NOT STARTED | 10 | T7.1 |
-| T7.3 | Reconciliation UI side by side | P1 | NOT STARTED | 15 | T7.1 |
+| T7.1 | Matcher and diff engine | P0 | VERIFIED | 15 | T6.2 |
+| T7.2 | Exceptions: classes, assign, resolve | P0 | VERIFIED | 10 | T7.1 |
+| T7.3 | Reconciliation UI side by side | P1 | VERIFIED | 15 | T7.1 |
 | T8.1 | Rule engine and precedence | P0 | NOT STARTED | 12 | T7.1 |
 | T8.2 | Cases, activities, follow-ups, approval | P1 | NOT STARTED | 15 | T8.1 |
 | T8.3 | Recommendation and case UI | P1 | NOT STARTED | 8 | T8.1 |
@@ -42,7 +42,7 @@
 NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-19 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3, T6.1-T6.4). Time tracking dropped at the user's request.
+22 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3, T6.1-T6.4, T7.1-T7.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -69,11 +69,16 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 
 - Checkpoint 2 finalisation (2026-12-06): borrower overall status rule (never-run payments count as UNVERIFIED; highest precedence wins), Verification page error state with retry, isolated-database test run (120 passed, live demo DB fingerprint unchanged), background-import durability test, audit/duplicate/money evidence. Details in brain.md sections 12 and 23.
 
+- T7.1: matcher (UTR EXACT, date within 1 day + amount FUZZY, else NONE) and pure reconciliation engine (paise diff = source minus ledger, duplicate copies counted once, reversals and failed payments count as 0 collected, pending deferred, allocation PROVISIONAL without lender rule data, source vs lender balance compared); append-only reconciliation records. 13 unit tests.
+- T7.2: six exception classes, one open row per (loan, payment, type), GET /exceptions, assign, resolve (note and evidence required), all audited; agents get 403. Seeded: BRW-001 PAYMENT_NOT_IN_LEDGER, BRW-002 AMOUNT_DIFFERENCE 50000 paise, BRW-005 DUPLICATE_REFERENCE (payment rows stay 2), BRW-006 STALE_SOURCE.
+- T7.3: Exceptions list and detail with Lender ledger vs Payment source panels (ticks, highlights, rupees and paise), assign and resolve forms. Checked at 1280 and 390. 144 isolated backend tests pass; testing agent iteration_6.json.
+
 ## Deferred technical improvements (by the user's decision, not scheduled)
 - Keyboard handler on clickable table rows (first cell is already a real link or button).
 - Ruff style and modernisation findings (102; no behaviour, security or build errors).
 - Mark stale QUEUED/RUNNING import jobs FAILED on start-up and write progress counts during processing (B-022).
-- Security findings SEC-001 to SEC-004 remain open and unapproved.
+- Security findings SEC-001 to SEC-006 remain open; the "approved" that opened Step 7 was read as approval of Checkpoint 2, and the fixes still need an explicit go-ahead.
+- Exceptions whose condition later disappears stay open until a person resolves them (B-027); the Assign button allows a no-op reassign to the same person (B-028).
 
 ## Blocked Tasks
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
@@ -82,4 +87,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 6 finalised. CHECKPOINT 2: waiting for the user's explicit approval before Step 7. Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Step 7 done. Waiting for the Step 8 prompt; Checkpoint 3 follows Step 9.

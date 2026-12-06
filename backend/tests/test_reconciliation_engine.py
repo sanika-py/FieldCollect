@@ -116,3 +116,10 @@ def test_balance_comparison_is_reported_not_hidden():
 def test_find_match_claimed_flag():
     m = find_match(txn(), [entry()], {"e1"}, set())
     assert m["entry"]["id"] == "e1" and m["claimed_by_other"] is True and m["confidence"] == "EXACT"
+
+
+def test_summary_uses_indian_grouping_for_paise():
+    big = run([txn(amount=12_345_600)], [entry(amount=1_000_000)])[0]
+    assert "(1,13,45,600 paise)" in big["exceptions"][0]["summary"]
+    assert "(50,000 paise)" in run([txn(amount=1200000)], [entry(amount=1150000)])[0]["exceptions"][0]["summary"]
+    assert "(500 paise)" in run([txn(amount=850500)], [entry(amount=850000)])[0]["exceptions"][0]["summary"]

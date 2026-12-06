@@ -30,6 +30,16 @@ def _allocation(loan: dict, matched_amount: Optional[int], rules: Optional[dict]
     return "UNKNOWN"
 
 
+def _grouped(n: int) -> str:
+    digits = str(abs(n))
+    head, tail = digits[:-3], digits[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    return ",".join(([head] if head else []) + parts + [tail]) if len(digits) > 3 else digits
+
+
 def _exc(kind: str, summary: str, diff: Optional[int], src: Optional[int], led: Optional[int], entry_id: Optional[str]) -> dict:
     return {"type": kind, "summary": summary, "diff_paise": diff, "source_amount_paise": src, "ledger_amount_paise": led, "fingerprint": f"{kind}|{diff}|{entry_id or ''}|{src}"}
 
@@ -77,7 +87,7 @@ def reconcile_loan(loan: dict, txns: list[dict], entries: list[dict], sources: d
             if diff != 0:
                 status = "MISMATCH"
                 why = "The source reports it as reversed or failed but the ledger holds it as paid." if effective == 0 else f"Source reports {inr(effective)}, ledger holds {inr(ledger_amount)}."
-                exceptions.append(_exc("AMOUNT_DIFFERENCE", f"{label}: amounts differ by {inr(abs(diff))} ({abs(diff)} paise). {why}", diff, effective, ledger_amount, entry["id"]))
+                exceptions.append(_exc("AMOUNT_DIFFERENCE", f"{label}: amounts differ by {inr(abs(diff))} ({_grouped(diff)} paise). {why}", diff, effective, ledger_amount, entry["id"]))
         problem = _source_problem(source, now, freshness_hours)
         if problem:
             exceptions.append(_exc(problem, f"{label}: " + ("the payment source is unavailable or unregistered." if problem == "SOURCE_UNAVAILABLE" else f"the payment source was last synced more than {freshness_hours} hours ago."), None, t["amount_paise"], ledger_amount, entry and entry["id"]))
