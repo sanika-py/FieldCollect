@@ -8,9 +8,9 @@
 | T2.1 | Scaffold app, install deps | P0 | VERIFIED | 10 | T1.3 |
 | T2.2 | design-tokens.css and layout shell | P0 | VERIFIED | 10 | T2.1 |
 | T2.3 | .env.example, README stub | P2 | VERIFIED | 5 | T2.1 |
-| T3.1 | Models for all 16 tables | P0 | NOT STARTED | 15 | T2.1 |
-| T3.2 | Money utils, audit logger | P0 | NOT STARTED | 10 | T3.1 |
-| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | NOT STARTED | 15 | T3.1 |
+| T3.1 | Models for all 16 tables | P0 | VERIFIED | 15 | T2.1 |
+| T3.2 | Money utils, audit logger | P0 | VERIFIED | 10 | T3.1 |
+| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | VERIFIED | 15 | T3.1 |
 | T4.1 | Login, hashing, JWT cookie | P0 | NOT STARTED | 10 | T3.3 |
 | T4.2 | Role guard, tenant and agent scoping | P0 | NOT STARTED | 10 | T4.1 |
 | T4.3 | Login UI, route guards | P1 | NOT STARTED | 5 | T4.1 |
@@ -42,13 +42,17 @@
 NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-6 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3). Time tracking dropped at the user's request.
+9 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
 - T2.1: /api/health returns {"status":"ok","db":"connected","version":"0.1.0"} through the preview URL.
 - T2.2: design-tokens.css is the only token source (grep found no hex/rgb/gradient elsewhere); shell, header, banner, PillButton, StatusChip checked in a real browser at 1280, 1024 and 390 px.
 - T2.3: .env.example (names only) and README.md exist.
+
+- T3.1: 17 collections (16 + ledger_entries), unique keys and org-prefixed indexes verified live.
+- T3.2: money utils (31 tests) and append-only audit logger (only `log_event`) tested.
+- T3.3: deterministic seed (Org A 6 + 6, Org B 1 + 1), reset endpoint guards tested; 67 tests pass; testing agent report iteration_1.json.
 
 ## Blocked Tasks
 None. Open decision before T4.1: the user will decide auth before Step 4 (brain.md D-004).
@@ -57,4 +61,4 @@ None. Open decision before T4.1: the user will decide auth before Step 4 (brain.
 All 35.
 
 ## Next Action
-Await Step 3 (T3.1 to T3.3, Checkpoint 1). Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Checkpoint 1 reached: wait for the user's approval, then Step 4 (T4.1-T4.3) after the auth decision. Checkpoints: stop for approval after Steps 3, 6, 9, 12.

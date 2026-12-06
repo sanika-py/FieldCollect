@@ -75,8 +75,9 @@ def test_admin_reset_restores_the_demo_set_and_audits_it(run_db, monkeypatch):
         assert second.json()["counts"]["borrowers"] == 7 and second.json()["status"] == "reset"
         assert await db.borrowers.count_documents({"organization_id": ORG_A}) == 6
         assert (await db.borrowers.find_one({"borrower_ref": "BRW-001"}))["full_name"] == "Asha Verma"
-        events = await db.audit_logs.find({"event_type": "SEED_RESET"}, {"_id": 0}).to_list(None)
+        events = await db.audit_logs.find({"event_type": "SEED_RESET", "organization_id": ORG_A}, {"_id": 0}).to_list(None)
         assert len(events) == 2 and events[0]["actor"] == {"user_id": "admin-1", "role": "ADMIN"} and events[0]["stage"] == "ADMIN"
+        assert await db.audit_logs.count_documents({"event_type": "SEED_RESET", "organization_id": d.org_id("B")}) == 2
 
     run_db(body)
 

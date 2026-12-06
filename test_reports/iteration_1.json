@@ -1,0 +1,32 @@
+{
+  "summary": "Checked the Step 3 backend foundation. The existing suite (cd /app/backend && python3 -m pytest tests -q) gave '49 passed, 8 warnings in 14.31s'. The warnings are FastAPI on_event deprecation notices. I added a new suite, tests/test_step3_live_readonly.py, which calls the public URL and reads the app DB (test_database) without writing to it. All 18 of its tests passed. They cover: GET /api/health returns exactly {status:ok, db:connected, version:0.3.0}. POST /api/v1/admin/seed/reset with no credentials returns 401 {error:{code:NOT_AUTHENTICATED,message}}, and DB counts and the BRW-001 updated_at are unchanged afterwards. A fake Bearer token plus organization_id in the body also gets 401. An unknown route returns 404 {error:{code:HTTP_404}} and a wrong method returns 405 {error:{code:HTTP_405}}. Every collection count matches the spec (orgs 2, roles 3, users 4, borrowers 7 = 6 in A and 1 in B, loans 7, emi 84, sources 5 all is_simulated, import_jobs 2, txns 8, ledger 5, cases 3, the other 5 empty, audit_logs 0). No document in any collection contains a float, every *_paise value is an int, and every business document has organization_id. All six Build Book 15.3 scenarios match. Every business index starts with organization_id except users.email_unique. All six required unique indexes and the partial unique index on exceptions are present. Code review found: no floats in money paths, logger.py has only log_event, no route reads organization_id from the client, and no seed password appears in any source or doc file. No bugs found against the spec; there are design concerns listed below.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/v1/admin/seed/reset", "issue": "Cross-tenant side effect. reset_demo_data deletes and reinserts the rows of both organisations (org_ids = [A, B]) no matter which org the admin's session belongs to. An Org A admin would also wipe Org B. The audit event is written only to the caller's org, so Org B's audit trail would have no record of the change. This is acceptable for a demo-only route, but it goes against the rule that tenant context comes from the session. Decide in Step 4: scope the reset to actor.organization_id, or write the audit event to every affected org."},
+      {"endpoint": "reset_demo_data", "issue": "The reset is not atomic: delete_many runs per collection, then insert_many. Validation does happen before the deletes, which is good, but a DB failure midway leaves a partly seeded DB. Acceptable for an MVP; a transaction or a retry-safe reset would remove the risk."},
+      {"endpoint": "app/main.py", "issue": "@app.on_event is deprecated (8 warnings in the test run). Move to a lifespan handler."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_step3_live_readonly.py", "/app/backend/tests/", "/app/test_reports/pytest/step3_live.xml"],
+  "action_items": [
+    "Add the seed user emails to /app/memory/test_credentials.md and say there that the passwords live in backend/.env (SEED_PASSWORD_*). The file is currently only a template header, although the review request said the passwords are in it.",
+    "Step 4: make seed reset tenant-scoped, or audit it in every affected org.",
+    "Optional: replace on_event with lifespan."
+  ],
+  "critical_code_review_comments": [
+    "money.py: rupees_to_paise accepts only strings matching a strict regex and converts with Decimal. It rejects floats and ints. paise_to_inr_display rejects bool and float, and Indian grouping is correct.",
+    "Orgs A and B share one manager password, since both use SEED_PASSWORD_MANAGER. That is fine for the demo, but the users can't be told apart by credential.",
+    "TenantRepo has no delete, blocks updates on append-only collections, and rejects filters or documents that name another org. However, the seed and admin reset bypass it and call raw db, which is acceptable for seed code. Step 4 routes should be required to use TenantRepo.",
+    "Test quality is good. Tests use the throwaway DB fc_test_<worker>, check that the seed is deterministic, and cover unique-key violations, the open-exception partial index, bcrypt hashes and the role and DEMO_MODE guards. The main gap is that no in-repo test checks the deployed app DB; the new read-only file covers that.",
+    "backend/.env is not covered by any .gitignore entry, though git ls-files shows it is not tracked."
+  ],
+  "updated_files": ["/app/backend/tests/test_step3_live_readonly.py"],
+  "success_rate": {"backend": "100% (49/49 existing + 18/18 new live/read-only)", "frontend": "N/A (not requested)"},
+  "test_credentials": "/app/memory/test_credentials.md contains only the template header: no emails and no passwords. The passwords exist only in backend/.env. Login is not implemented yet (Step 4), so no credentials were used.",
+  "seed_data_creation": "None. The app DB was only read. The seed script was not run, and the reset endpoint was called only without auth, so it returned 401 and changed nothing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python3 -m pytest tests -q. That runs the 49 unit/integration tests, which use the throwaway DB fc_test_<worker>, plus the 18 tests in test_step3_live_readonly.py, which call the public URL and only read test_database. mongod has a 1024 open-file limit, so do not create or drop many databases. Once Step 4 auth exists, extend the live tests to cover a 403 for agent and manager on seed reset and the cross-tenant scoping of the reset."
+}

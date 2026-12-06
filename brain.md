@@ -1,6 +1,6 @@
 # FieldCollect Project Brain
 
-Last updated: Step 2 (application foundation). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
+Last updated: Step 3 (database and backend foundation). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
 
 ## 1. Project Overview
 Verification-first debt recovery and account verification MVP for Indian banks, NBFCs and digital lenders. It consolidates borrower, loan, payment and lender-ledger records, verifies each payment, reconciles it against the lender ledger, raises exceptions, and recommends the next permissible recovery action using fixed rules. A person acts; the system never contacts a borrower or moves money. All data is synthetic and labelled.
@@ -121,10 +121,28 @@ Build Book Part 1 section 6, unchanged in meaning. Collections (16), each with `
 | recovery_activities | organization_id, case_id, type, outcome, note, promised_amount_paise, promised_date, at, by | |
 | audit_logs | organization_id, actor, event_type, entity_type, entity_id, stage, before, after, at | append-only; no update/delete API |
 
+**Implemented in Step 3** (`app/models/entities.py`, `app/core/indexes.py`): all 16 collections above plus a 17th, `ledger_entries` (org, loan_id, ledger_ref, utr, amount_paise, posted_at, is_simulated), because Build Book 15.3 needs lender-ledger rows and none of the 16 tables holds them (D-014). Pydantic models use `extra="forbid"` and `StrictInt` for every `*_paise` field, so a float or a stray field cannot be inserted through the seed or the audit logger. Dates (`due_date`, `promised_date`) are ISO strings; timestamps are timezone-aware UTC BSON datetimes. Indexes are created at app start and by every seed reset (idempotent). Verified live: every business index starts with `organization_id`; the only exceptions are `organizations`, `roles` (tenant-free) and `users.email_unique` (login needs a global lookup before tenant context exists, D-015). Partial unique index on `exceptions` (org, loan_id, txn_id, exception_type) applies only while status is OPEN or ASSIGNED, so a resolved exception can be raised again.
+
+Append-only in code: `TenantRepo` (app/core/repository.py) has insert, find_one, find, count and update_one, and no delete. `update_one` raises `AppendOnlyError` for audit_logs, verification_records, reconciliation_records, recovery_recommendations, payment_transactions and ledger_entries, and refuses a filter or document naming another organisation. `audit/logger.py` exposes only `log_event`. Seed reset is the one deliberate exception: it removes and re-creates the rows of the two demo organisations only (filter `organization_id in [A, B]`), never touches `audit_logs`, and is reachable only through the admin endpoint with DEMO_MODE on or the manual command `python -m database.seed.run`.
+
+Seed set (`database/seed/`, fixed UUIDv5 ids, DEMO_NOW = 2026-12-05T10:00Z, outstanding = sum of unpaid instalment amounts, 12 instalments per loan, interest = 15% of each EMI by integer arithmetic):
+
+| Borrower / loan | EMI | Scenario | Loan position |
+|---|---|---|---|
+| BRW-001 / LN-1001 (agent) | 8,500 | UPI 412345678901 for 8,500 on 02-Dec, SUCCESS, no ledger entry | DPD 12 (1-30), ledger balance 17,000, source-reported 8,500 |
+| BRW-002 / LN-1002 (agent) | 12,000 | UPI 523456789012: source 12,000, ledger 11,500 | DPD 10, partial instalment, ledger 12,500, source 12,000 |
+| BRW-003 / LN-1003 (agent) | 6,200 | no payment for 45 days (last 21-Sep, in ledger) | DPD 45 (31-60), balance 18,600 |
+| BRW-004 / LN-1004 | 9,000 | NACH debit PENDING (04-Dec) | DPD 4 |
+| BRW-005 / LN-1005 | 7,400 | UTR 634567890123 from two sources (SRC-UPI-A and SRC-UPI-B), one ledger entry | DPD 0 |
+| BRW-006 / LN-1006 | 10,000 | payment via SRC-BANK-STALE, last sync 5 days before DEMO_NOW | DPD 0 |
+| BRW-B01 / LN-B101 (Org B) | 5,000 | one UPI 811122223333 on 10-Oct, in ledger | DPD 25 |
+
+BRW-001/002/003 are assigned to the Org A agent and have open recovery cases (003 HIGH, 001 and 002 MEDIUM); BRW-004 to 006 are unassigned so tests can prove an agent cannot see them. Verification, reconciliation, exception and recommendation tables start empty on purpose: the engines produce those rows when run (Steps 6-8). All five sources are `is_simulated: true`; four Org A sources and one Org B source.
+
 Mongo enforcement: unique compound indexes created at startup; every index starts with `organization_id`; extra indexes borrowers(assigned_agent_id), loan_accounts(borrower_id, dpd_bucket), payment_transactions(loan_ref_reported, txn_at), audit_logs(entity_id, at). Append-only is enforced in the repository layer (no update/delete functions exposed for those collections). Platform deviations: none in meaning; ObjectId `_id` is never returned (UUID `id` is the public key, `_id` excluded in all projections).
 
 ## 11. API Contracts
-Build Book Part 1 section 7 (base `/api/v1`; health unversioned at `/api/health`). Status of every endpoint: NOT IMPLEMENTED (Step 1). Mark IMPLEMENTED / TESTED here as built.
+Build Book Part 1 section 7 (base `/api/v1`; health unversioned at `/api/health`). Endpoint status (updated each step): `GET /api/health` IMPLEMENTED and TESTED (Step 2/3). `POST /api/v1/admin/seed/reset` IMPLEMENTED; guards (401 without a session, 403 for AGENT and MANAGER, 403 when DEMO_MODE is off) and the reset itself are TESTED with a stubbed session; in the running app it answers 401 until Step 4 adds sessions. Everything else: NOT IMPLEMENTED. Error body for every error: `{"error":{"code","message"}}` (AppError, HTTP and validation errors).
 
 Groups: `/auth/{login,refresh,logout,me}`; `/users`, `/roles`; `/borrowers`, `/borrowers/{id}`; `/loans`, `/loans/{id}`, `/borrowers/{id}/loans`; `/imports`, `/imports/{id}`; `/transactions`, `/transactions/{id}`; `/verification/run`, `/verification/{id}`, `/borrowers/{id}/verification`; `/reconciliation/run`, `/reconciliation`, `/reconciliation/{id}`; `/exceptions`, `/exceptions/{id}`, `/exceptions/{id}/assign`, `/exceptions/{id}/resolve`; `/recovery/cases`, `/recovery/recommendations`, `/recovery/recommendations/{id}/approve`, `/recovery/activities`; `/dashboard/summary`; `/audit-logs`, `/audit-logs/{entity_id}`; `/reports/overview` (`?format=csv`); `/admin/seed/reset` (admin, DEMO_MODE only); `GET /api/health` (public).
 
@@ -209,76 +227,67 @@ Open design points: (a) design.md and Build Book 11.4 forbid a sidebar; the earl
 Role matrix: admin only for user management and seed reset; manager for approvals and dashboard; agent only for assigned borrowers and own cases; no auth -> 401; any role gets 404 for another organisation's records. Server-side checks on every route. No token in localStorage if cookie auth is used; cookie httpOnly; passwords never in responses or logs; PAN/Aadhaar/phone masked to last 4. Malware scanning of uploads deferred (limitation). Retention policy to be described in README.
 
 ## 18. Directory Structure
-Actual tree after Step 2 (only folders that are used):
+Actual tree after Step 3 (additions to Step 2):
 ```
-/app/backend/server.py                      imports app.main (supervisor runs server:app)
-/app/backend/app/main.py                    FastAPI app, CORS, GET /api/health
-/app/backend/app/core/{config.py,database.py}
-/app/frontend/src/styles/design-tokens.css  ONLY token source
-/app/frontend/src/index.css                 base styles that read the tokens
-/app/frontend/tailwind.config.js            maps Tailwind names to var(--token)
-/app/frontend/src/App.js                    routes + role guards
-/app/frontend/src/components/layout/        AppShell, AppHeader, NavLinks, BrandMark, DemoBanner, RoleGuard
-/app/frontend/src/components/common/        PillButton, StatusChip, StubPage
-/app/frontend/src/pages/                    Login, Dashboard, Borrowers, Verification, Reconciliation, Recommendations, Cases, Audit, Admin, NotFound, DesignCheck
-/app/frontend/src/{context/AuthContext.jsx, services/api.js, hooks/useHealth.js, utils/navigation.js, constants/testIds/{auth,shell,index}.js}
-/app/{brain.md,TASKS.md,README.md,.env.example}
+backend/app/api/admin.py                    POST /api/v1/admin/seed/reset
+backend/app/core/{money,security,errors,indexes,repository}.py
+backend/app/models/{enums,entities}.py      17 collection models (extra=forbid, StrictInt paise)
+backend/app/schemas/admin.py
+backend/app/audit/logger.py                 log_event only
+backend/database/seed/{data,builder,run}.py
+backend/tests/{conftest,test_money,test_seed,test_audit_repo,test_admin_reset,test_step3_live_readonly}.py
 ```
-Not created yet (created when used): models, schemas, services, verification, reconciliation, recommendations, integrations, recovery, audit, database/seed, docs/, backend/tests.
+Frontend unchanged in Step 3. Not created yet: services/, verification/, reconciliation/, recommendations/, integrations/, recovery/, docs/.
 
 ## 19. Environment Variables
 Names only. Actual names differ from the Build Book where the platform requires it (D-008).
 - Backend, platform-provided and protected: `MONGO_URL`, `DB_NAME`, `CORS_ORIGINS`.
 - Backend, added in Step 2 (no defaults in code; the app fails fast if missing): `FRESHNESS_HOURS` (24), `DEMO_MODE` (true).
-- Backend, listed in `.env.example` but not yet used: `JWT_SECRET`, `SEED_PASSWORD_MANAGER`, `SEED_PASSWORD_AGENT`, `SEED_PASSWORD_ADMIN` (arrive with Steps 3-4; depend on the auth decision).
+- Backend, added in Step 3: `SEED_PASSWORD_MANAGER`, `SEED_PASSWORD_AGENT`, `SEED_PASSWORD_ADMIN` (random preview values in backend/.env; the seed refuses to run without them; the Org B manager shares SEED_PASSWORD_MANAGER). Production values are set by the owner in Publish > Secrets.
+- Backend, listed in `.env.example` but not yet used: `JWT_SECRET` (only if custom auth is chosen at Step 4).
 - Frontend, platform-provided: `REACT_APP_BACKEND_URL`.
 - The Step 2 prompt lists `DB_URL`; the platform's protected names `MONGO_URL` and `DB_NAME` are used instead, so `.env.example` lists those two.
 - Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 6 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3). Next: Step 3 (T3.1-T3.3, Checkpoint 1).
+Mirrors `TASKS.md`. 9 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3). Checkpoint 1 reached: waiting for the user's approval before Step 4.
 
 ## 21. Files Created and Modified
-Step 1: created `/app/brain.md`, `/app/TASKS.md`.
-
-Step 2 created:
-- Backend: `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/__init__.py`, `backend/app/core/config.py`, `backend/app/core/database.py`.
-- Backend modified: `backend/server.py` (template status-check routes removed; now imports `app.main`), `backend/.env` (added `FRESHNESS_HOURS`, `DEMO_MODE`).
-- Frontend created: `src/styles/design-tokens.css`, `src/context/AuthContext.jsx`, `src/services/api.js`, `src/hooks/useHealth.js`, `src/utils/navigation.js`, `src/constants/testIds/shell.js`, `src/components/common/{PillButton,StatusChip,StubPage}.jsx`, `src/components/layout/{AppShell,AppHeader,NavLinks,BrandMark,DemoBanner,RoleGuard}.jsx`, `src/pages/{Login,Dashboard,Borrowers,Verification,Reconciliation,Recommendations,Cases,Audit,Admin,NotFound,DesignCheck}.jsx`.
-- Frontend modified: `src/App.js` (template splash replaced by routes), `src/index.js` (imports tokens), `src/index.css` (template colour variables replaced by token-based base styles), `src/constants/testIds/index.js`, `tailwind.config.js`, `public/index.html` (title, description, Inter 400/500/600; the platform's own scripts left untouched).
-- Frontend deleted: `src/App.css`, `src/constants/testIds/home.js` (template leftovers).
-- Root: `.env.example`, `README.md` (replaced the one-line placeholder).
+Step 3 created:
+- Backend core: `app/core/{money,security,errors,indexes,repository}.py`; `app/models/{__init__,enums,entities}.py`; `app/schemas/{__init__,admin}.py`; `app/audit/{__init__,logger}.py`; `app/api/{__init__,admin}.py`.
+- Seed: `database/{__init__.py}`, `database/seed/{__init__,data,builder,run}.py`.
+- Tests: `tests/{__init__,conftest,test_money,test_seed,test_audit_repo,test_admin_reset}.py`; the testing agent added `tests/test_step3_live_readonly.py`.
+- Docs: `/app/memory/test_credentials.md` (seed users, no login yet).
+Step 3 modified: `app/main.py` (error handlers, admin router, lifespan creates indexes), `app/core/config.py` (APP_VERSION 0.3.0, `DEMO_NOW`), `app/core/database.py` (`tz_aware=True`), `backend/.env` (three SEED_PASSWORD_* keys). Not touched: frontend.
 
 ## 22. Commands Executed
-Step 1: read-only checks (see earlier entry).
-
-Step 2:
-- `curl -s -i $REACT_APP_BACKEND_URL/api/health`
-- `python3` negative test of `db_state()` against an unreachable Mongo address.
-- `grep` checks for hex/rgb/hsl literals, gradients and `float(` outside the allowed places.
-- `npx tailwindcss -c tailwind.config.js -i src/index.css -o /tmp/fc/out.css` to confirm the utilities generate.
-- `sudo supervisorctl restart frontend` once: the dev server had cached stale CSS after the first compile (only the compile errors from the in-progress file writes were seen before).
-- Playwright runs through the screenshot tool at 1280, 1024 and 390 px.
+Step 3:
+- `python3 -m pytest tests -q` (49 tests, later 67 with the testing agent's live read-only file).
+- `python3 -m database.seed.run` twice against the app database (counts identical both times).
+- pymongo read of every collection's count and index list; `curl` of `/api/health` and `POST /api/v1/admin/seed/reset` without credentials.
+- One-off pymongo call that dropped leftover `fc_test_*` databases (none existed).
+- Incident: mongod aborted (SIGABRT) three times while the first test version created and dropped a fresh database per test. The sandbox's mongod has a 1024 open-file soft limit and each database here holds about 60 index and collection files. Fixed by one reusable `fc_test_<worker>` database per pytest worker, emptied before each test and dropped once at the end (B-010).
 
 ## 23. Test Results
-Step 2 (real output):
+Step 3, real output (final run after the last change):
 ```
-GET /api/health (preview URL) -> HTTP/2 200  {"status":"ok","db":"connected","version":"0.1.0"}
-db_state() with unreachable Mongo -> "unavailable"   (health would return status "degraded")
-grep hex/rgb/hsl outside design-tokens.css (src, tailwind.config.js, index.html; excluding the untouched shadcn ui folder) -> no matches
-grep "gradient" in src (excluding ui folder) -> no matches
-grep "float(" in backend/app -> no matches
+$ cd /app/backend && python3 -m pytest tests -q
+67 passed in 13.73s
 ```
-Browser-measured values (computed styles):
+(49 of these are the main agent's tests; 18 are the testing agent's live read-only checks against the preview URL and app DB. Report: /app/test_reports/iteration_1.json.)
+
+Main-agent tests by file: test_money 31 (e.g. `"8500.00"` -> 850000 paise, 850000 -> `₹8,500.00`, 12345600 -> `₹1,23,456.00`, 123456789012 -> `₹1,23,45,67,890.12`, negatives, 10 x 0.10 == 1.00, floats/bools/commas/3-decimals rejected); test_seed 8; test_audit_repo 4; test_admin_reset 6 (including the two parametrised role cases).
+
+Seed counts (app database, identical on two consecutive runs):
 ```
-capsule: background rgb(21,21,21) = #151515, border-radius 999px, shadow 0 4px 18px rgba(20,20,20,.06) = --shadow-nav
-Sign out: border rgb(168,217,54) = #a8d936, height 48px
-active nav link: rgb(168,217,54); banner background rgb(244,244,244) = #f4f4f4
-lime chip dot rgb(168,217,54); pending dot rgb(243,154,50); unverified dot rgb(119,119,119)
-chip colours: verified bg rgb(234,245,208) text #151515; mismatch bg #151515 text white; proceed bg #a8d936
-container width at 1280: 1152 px capsule inside a 1280 main (gutter 64 px = clamp(20px,5vw,80px))
+{'organizations': 2, 'users': 4, 'borrowers': 7, 'loan_accounts': 7, 'emi_schedule': 84, 'transaction_sources': 5,
+ 'import_jobs': 2, 'payment_transactions': 8, 'ledger_entries': 5, 'recovery_cases': 3}   (+ roles: 3)
+Org A: 6 borrowers, 6 loans, 72 instalments, 3 users, 7 transactions.  Org B: 1 borrower, 1 loan, 1 user.
 ```
-There are no automated unit tests yet (Step 2 requires none). Nothing here is a pytest result.
+Determinism: `test_reseeding_twice_gives_identical_rows` compares all 130 non-audit rows after two resets: identical. Password hashes are reused when the same password still verifies, so even those do not change.
+Duplicate (source, txn_ref) insert: rejected with `DuplicateKeyError`; the same UTR from a different source is accepted (the BRW-005 case).
+Other checks: reset endpoint 401 without session, 403 for AGENT/MANAGER, 403 `DEMO_MODE_OFF` with the flag off, 200 for ADMIN with a stubbed session, restores a tampered DB, writes an audit row to each demo org; audit module exposes only `log_event`; `TenantRepo` hides Org B from Org A, rejects cross-org writes, blocks updates to append-only collections; every `*_paise` value is an int; every business index starts with `organization_id`.
+Live (preview URL): `GET /api/health` -> `{"status":"ok","db":"connected","version":"0.3.0"}`; `POST /api/v1/admin/seed/reset` -> 401 `{"error":{"code":"NOT_AUTHENTICATED",...}}`.
 
 ## 24. Browser Verification
 Step 2 (screenshot tool, headless Chromium):
@@ -313,6 +322,10 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 - B-007 (open, minor): at 1024-1279 px the role chip is hidden (no room in the capsule). The role is shown from 1280 px and in the mobile menu only.
 - B-008 (open, minor): `text-muted` #777777 on white is about 4.48:1 on white, just under the WCAG AA 4.5:1 limit for small text. It is used only for non-essential helper text per Build Book 11.8; revisit in the Step 9 accessibility pass.
 - B-009 (note): `/design-check` is an unlinked QA page for tokens, buttons and chips. Decide at Step 11 whether to keep or remove it.
+- B-010 (resolved): mongod crashed three times from open-file exhaustion when tests created and dropped many databases (see section 22). Rule for all later tests: one reusable `fc_test_*` database per worker; never create a database per test.
+- B-011 (open, by design): `POST /api/v1/admin/seed/reset` cannot succeed in the running app until Step 4 provides sessions; it is proven with a stubbed session in tests.
+- B-012 (open, minor): reset is not atomic (validated before any delete, but a database failure midway leaves partial data) and rewrites both demo organisations whoever asks; the audit row is written to both. Revisit at Step 4.
+- B-013 (open, minor): `backend/.env` holds the preview seed passwords and is not listed in any .gitignore (it is untracked today). Check before any GitHub export.
 - Dev-server note: after many new files were written at once, the CRA dev server served CSS without the new utilities until it was restarted once. Restart the frontend if styles look missing.
 
 ## 27. Deferred Features
@@ -322,7 +335,7 @@ Borrower portal, AI/NLP assistant and call transcription, predictive analytics, 
 Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Await Step 3 (database models, money utils, audit logger, seed; Checkpoint 1 after it). Auth decision (D-004) is needed before Step 4.
+Wait for the user's approval of Checkpoint 1. Then Step 4 (auth) after the user's auth decision (D-004).
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |
@@ -340,3 +353,10 @@ Await Step 3 (database models, money utils, audit logger, seed; Checkpoint 1 aft
 | D-011 | 2026-12-06 | UNVERIFIED and INSUFFICIENT_EVIDENCE chips use ink text with a grey dot, not muted-grey text. | Build Book 11.5 says muted text; design.md section 14 requires AA contrast, and #777 on #F4F4F4 is below 4.5:1. Same colours, only text colour changes. |
 | D-012 | 2026-12-06 | Added type-scale and control tokens (display, h2, h3, label, numeric, line-heights, `--radius-control`, `--control-height`) to design-tokens.css. | They come from design.md section 3 / Build Book 11.2 and 11.6 so no size is hard-coded elsewhere. |
 | D-013 | 2026-12-06 | Time estimates dropped. | User instruction. |
+| D-014 | 2026-12-06 | 17th collection `ledger_entries` added to the 16 tables. | Seed spec 15.3 requires lender-ledger rows (UTR, amount, posted date) and reconciliation reads them; none of the 16 tables can hold them without overloading `reconciliation_records`. |
+| D-015 | 2026-12-06 | `users.email` has a global unique index (not prefixed with organization_id). Organizations and roles are tenant-free. | Login must find a user by email before any tenant context exists. All other business indexes start with organization_id (tested). |
+| D-016 | 2026-12-06 | Audit stages = the 8 canonical workflow names plus `ACCESS` (sign-in/out) and `ADMIN` (administration, seed reset); `log_event` rejects anything else. Events take the organisation from the actor, never from arguments. | Build Book 4.1 fixes the workflow names; auth and admin events have no workflow stage. |
+| D-017 | 2026-12-06 | Engines will use `config.DEMO_NOW` as "now" in demo mode (freshness, DPD, staleness). | Seed timestamps are relative to a fixed constant; real wall-clock time would make every source stale after a day. To be wired in Step 6. |
+| D-018 | 2026-12-06 | Seed reset deletes only rows of the two demo organisations and never touches `audit_logs`; the reset also writes an audit row in each demo organisation. | Append-only audit must survive resets; a destructive operation stays narrowly filtered, admin-only and demo-mode-only. |
+| D-019 | 2026-12-06 | Password hashes: bcrypt with per-user random salt; a reset reuses the stored hash when the env password still verifies. | Keeps reseeding deterministic without weakening hashing with a fixed salt. |
+| D-020 | 2026-12-06 | Until Step 4, `current_user` always raises 401. | No unauthenticated destructive endpoint; the auth choice is the user's. |

@@ -4,6 +4,7 @@ from app.audit.logger import log_event
 from app.core import config, database
 from app.core.errors import AppError
 from app.core.security import Actor, require_roles
+from database.seed.data import ORG_A, ORG_B, org_id
 from app.schemas.admin import SeedResetResponse
 from database.seed.run import reset_demo_data
 
@@ -15,5 +16,6 @@ async def seed_reset(actor: Actor = Depends(require_roles("ADMIN"))):
     if not config.DEMO_MODE:
         raise AppError(403, "DEMO_MODE_OFF", "Seed reset is only available in demo mode.")
     counts = await reset_demo_data(database.db)
-    await log_event(database.db, actor, "ADMIN", "SEED_RESET", "organization", actor.organization_id, None, {"counts": counts})
+    for org in (org_id(ORG_A), org_id(ORG_B)):  # the reset rewrites both demo organisations, so both trails record it
+        await log_event(database.db, Actor(actor.user_id, actor.role, org), "ADMIN", "SEED_RESET", "organization", org, None, {"counts": counts, "requested_from_organization": actor.organization_id})
     return {"status": "reset", "counts": counts}

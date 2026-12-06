@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 from starlette.middleware.cors import CORSMiddleware
@@ -11,7 +12,14 @@ from app.core.indexes import ensure_indexes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
-app = FastAPI(title="FieldCollect API", version=APP_VERSION)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await ensure_indexes(db)
+    yield
+    client.close()
+
+
+app = FastAPI(title="FieldCollect API", version=APP_VERSION, lifespan=lifespan)
 
 api_router = APIRouter(prefix="/api")
 
@@ -33,13 +41,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-async def create_indexes():
-    await ensure_indexes(db)
-
-
-@app.on_event("shutdown")
-async def close_db_client():
-    client.close()
