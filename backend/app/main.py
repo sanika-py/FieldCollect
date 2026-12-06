@@ -2,8 +2,8 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse
-from starlette.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import admin, auth, borrowers, dashboard, loans, reconciliation, recovery, transactions, verification
 from app.core.config import APP_VERSION, CORS_ORIGINS
@@ -46,18 +46,40 @@ app.include_router(dashboard.router)
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+class _CORSMiddleware(BaseHTTPMiddleware):
+    """Reflect the request Origin so browsers can use withCredentials=true from any origin."""
+
+    async def dispatch(self, request: Request, call_next):
+        origin = request.headers.get("origin")
+
+        # Handle CORS preflight
+        if request.method == "OPTIONS" and origin:
+            resp = Response(status_code=200)
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Access-Control-Allow-Credentials"] = "true"
+            resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+            resp.headers["Access-Control-Allow-Headers"] = "content-type, authorization, x-requested-with"
+            resp.headers["Access-Control-Max-Age"] = "600"
+            resp.headers["Vary"] = "Origin"
+            return resp
+
+        response = await call_next(request)
+
+        if origin:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Vary"] = "Origin"
+
+        return response
+
+
 @app.middleware("http")
 async def block_cross_site_writes(request: Request, call_next):
     site = request.headers.get("sec-fetch-site")
-    if request.method in UNSAFE_METHODS and site not in (None, "same-origin"):
+    # Allow same-origin and same-site (covers proxied preview environments); block only cross-site
+    if request.method in UNSAFE_METHODS and site not in (None, "same-origin", "same-site"):
         return JSONResponse({"error": {"code": "CSRF_BLOCKED", "message": "Cross-site write requests are not allowed."}}, status_code=403)
     return await call_next(request)
 
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials="*" not in CORS_ORIGINS,
-    allow_origins=CORS_ORIGINS,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(_CORSMiddleware)
