@@ -150,6 +150,8 @@ Groups: `/auth/{login,refresh,logout,me}`; `/users`, `/roles`; `/borrowers`, `/b
 
 Rules: errors `{ "error": { "code", "message" } }`; pagination/sorting/filtering on lists; imports return 202 + job id; idempotency keys on imports and approvals; login/imports rate limited; correlation ID per request.
 
+Step 5 additions (TESTED, iteration_3.json): `GET /api/v1/borrowers` now takes `q` (name, borrower ref, loan ref), `status`, `dpd_bucket` (0, 1-30, 31-60, 61-90, 90+), `verification`, `agent` (id or `unassigned`), `skip`, `limit`; returns items with masked phone, outstanding, last payment, verification status, DPD and agent, plus `total` and the agent list for non-agent roles. `GET /api/v1/borrowers/{id}` returns the 360 payload: profile (masked), loans with separate `source_reported` and `lender_confirmed` balances and a provisional flag, 12-row EMI schedule, payments, latest verification, reconciliation history, activities, latest recommendation or null, and sync blocks (`as_of`, freshness hours, per-source last sync). Out-of-scope reads return 404 (no existence leak). Invalid enum values return 422.
+
 ## 12. Verification Workflow
 Statuses (8, fixed): VERIFIED, PENDING_CONFIRMATION, MISMATCH, DUPLICATE, FAILED, STALE_DATA, MANUAL_REVIEW, UNVERIFIED.
 
@@ -225,6 +227,8 @@ Open design points: (a) design.md and Build Book 11.4 forbid a sidebar; the earl
 ## 16. Frontend Screens
 10 screens (Build Book 10): Login (hero pattern + "Sample data" DashboardPreview, desktop only), Dashboard (manager, admin), Borrowers, Borrower 360, Transaction verification, Reconciliation and exceptions, Recommendations, Case management, Audit and reports, Administration. Every control calls a real endpoint; a Roadmap panel lists deferred items as plain text.
 
+Step 5 status: Borrowers list (`/borrowers`) and Borrower 360 (`/borrowers/:id`) are built and browser-verified at 1280, 768 and 390 (cards below 640, no horizontal page scroll). Other screens remain stubs.
+
 ## 17. Security and Permissions
 Role matrix: admin only for user management and seed reset; manager for approvals and dashboard; agent only for assigned borrowers and own cases; no auth -> 401; any role gets 404 for another organisation's record.
 
@@ -264,7 +268,7 @@ Names only. Actual names differ from the Build Book where the platform requires 
 - Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 12 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3). T3.3 became VERIFIED because the admin reset now runs live. Step 4 finished; the next checkpoint is after Step 6.
+Mirrors `TASKS.md`. 15 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3). T3.3 became VERIFIED because the admin reset now runs live. Steps 4 and 5 finished; the next checkpoint is after Step 6.
 
 ## 21. Files Created and Modified
 Step 3 created:
@@ -331,6 +335,8 @@ Live curl against the preview URL (before the testing agent): admin login 200 an
 Testing agent report: `/app/test_reports/iteration_2.json` (no defects; action items below).
 One test flake found and fixed: `test_seed_reset_unauthenticated_is_401_and_changes_nothing` failed once because another pytest worker's live admin reset changed the shared app database mid-test; both live files now take a cross-process lock (`live_db_lock`) and the suite passed twice in a row afterwards.
 
+Step 5 tests: full backend suite 106 passed; live read-only suite `tests/test_step5_live_borrowers.py` 14 passed (testing agent, iteration_3.json): search Asha gives BRW-001, DPD 31-60 gives BRW-003, agent sees only BRW-001..003 and gets 404 on others, Org A/B cross reads 404, unauthenticated 401, 360 loads for all six Org A borrowers.
+
 ## 24. Browser Verification
 Step 2 (screenshot tool, headless Chromium):
 - 1280 px: login, manager dashboard (7 links, role chip, Sign out all inside the capsule, no horizontal scroll), design-check page (15 chips, 3 button variants, 48 px heights).
@@ -348,6 +354,8 @@ Step 2 (screenshot tool, headless Chromium):
 - Cookie in the browser: `httpOnly: true, secure: true, sameSite: None (edge rewrite), path /`; `document.cookie` does not contain `fc_session`; localStorage holds only the platform's PostHog key.
 - Console: only the expected 401 responses for /auth/me when logged out and for the deliberate wrong password, plus the platform PostHog warnings; no application errors.
 - Not covered: the transient "Signing in..." state (too short to capture; the button is disabled and shows a spinner in code), keyboard-only walkthrough, 768 px and 1440 px.
+
+Step 5 browser checks (manager, then agent): list 5 rows + page 2, search, DPD, status-empty state, verification and agent filters, row click to 360, back, not-found state; 768 table uses compact columns (DPD days hidden below 1024); 390 uses stacked cards. A debounce race that reset pagination within 300 ms of mount was fixed.
 
 ## 25. Deployment Status
 Not deployed. Options and limits (answers from the platform support agent; items marked UNKNOWN could not be confirmed):
@@ -388,6 +396,8 @@ What needs your approval or an account: (1) an Emergent account with enough cred
 - Security audit (read-only, run on the preview because nothing is published; verdict CONDITIONAL PASS, no Critical or High): SEC-001 MEDIUM seed reset deletes both demo organisations and is not atomic (keep DEMO_MODE off outside demos; transaction or scope to caller's organisation). SEC-002 MEDIUM `.env` files are not in `.gitignore` (never committed, but `git add .` would). SEC-003 LOW logout does not revoke the 8 h token (same as B-017). SEC-004 LOW CSRF guard relies only on `Sec-Fetch-Site`; browsers without it are not blocked. Hardening: no global or per-IP login throttle (bcrypt CPU cost), no CSP/HSTS/X-Content-Type-Options/X-Frame-Options headers, audit immutability only in app code, /docs and /openapi.json enabled in the backend. Not yet fixed; waiting for the user's decision.
 - Dev-server note: after many new files were written at once, the CRA dev server served CSS without the new utilities until it was restarted once. Restart the frontend if styles look missing.
 
+Step 5 known limits: list filtering and pagination run in Python over at most 5000 borrowers (fine for the synthetic demo, must move into Mongo queries before real volumes); the 768 px table is compact, names may wrap to two lines. Security findings SEC-001 to SEC-004 are still open.
+
 ## 27. Deferred Features
 Borrower portal, AI/NLP assistant and call transcription, predictive analytics, live lender/gateway integrations, scheduled syncs, mobile app, email/chat notifications, Postgres, Prometheus/Grafana, consent records, malware scanning of uploads.
 
@@ -395,7 +405,7 @@ Borrower portal, AI/NLP assistant and call transcription, predictive analytics, 
 Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Step 4 complete and tested. Next: Step 5 (borrower and loan APIs, borrower list and 360 view) when the user sends the prompt. Do not start before then. The next checkpoint is after Step 6.
+Step 5 complete and tested. Next: Step 6 when the user sends the prompt. Do not start before then. Step 6 ends at an approval checkpoint.
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |

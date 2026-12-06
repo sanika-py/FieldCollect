@@ -14,9 +14,9 @@
 | T4.1 | Login, hashing, JWT cookie | P0 | VERIFIED | 10 | T3.3 |
 | T4.2 | Role guard, tenant and agent scoping | P0 | VERIFIED | 10 | T4.1 |
 | T4.3 | Login UI, route guards | P1 | VERIFIED | 5 | T4.1 |
-| T5.1 | Borrower and loan APIs | P0 | NOT STARTED | 15 | T4.2 |
-| T5.2 | Borrower list screen | P1 | NOT STARTED | 10 | T5.1 |
-| T5.3 | 360 profile screen | P1 | NOT STARTED | 10 | T5.1 |
+| T5.1 | Borrower and loan APIs | P0 | VERIFIED | 15 | T4.2 |
+| T5.2 | Borrower list screen | P1 | VERIFIED | 10 | T5.1 |
+| T5.3 | 360 profile screen | P1 | VERIFIED | 10 | T5.1 |
 | T6.1 | Adapter, import jobs, idempotent import | P0 | NOT STARTED | 12 | T3.3 |
 | T6.2 | Normaliser and 10 checks | P0 | NOT STARTED | 18 | T6.1 |
 | T6.3 | Verification API and UI | P0 | NOT STARTED | 12 | T6.2 |
@@ -42,7 +42,7 @@
 NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-12 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3). Time tracking dropped at the user's request.
+15 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -58,6 +58,10 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 - T4.2: role guard, tenant scoping and agent scoping tested in the service layer and live (agent 404 on unassigned, Org A/B cross-reads 404).
 - T4.3: login page (validation, error, loading) and route guards verified at 1280 and 390 px for all three roles.
 
+- T5.1: GET /api/v1/borrowers (q, status, dpd_bucket, verification, agent, skip/limit) and GET /api/v1/borrowers/{id} 360 payload; tenant and agent scoping server-side; phone/PAN/Aadhaar masked; integer paise only. 106 backend tests pass; live suite 14/14 (iteration_3.json).
+- T5.2: Borrowers list: search, four filters, table >=640px, stacked cards below, loading/empty/error states, pagination 5/page; checked at 1280, 768 and 390 with no horizontal page scroll.
+- T5.3: Borrower 360 page: loans with separate source-reported and lender-confirmed balances (provisional label), EMI schedule, payments, verification, reconciliation, activity, recommendation, sources with last-sync and stale chip.
+
 ## Blocked Tasks
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
@@ -65,4 +69,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 4 done. Waiting for the Step 5 prompt; the next checkpoint is after Step 6. Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Step 5 done. Waiting for the Step 6 prompt; Step 6 ends with an approval checkpoint. Checkpoints: stop for approval after Steps 3, 6, 9, 12.

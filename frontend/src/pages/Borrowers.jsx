@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { BorrowerFilters } from "@/components/borrowers/BorrowerFilters";
 import { borrowerColumns } from "@/components/borrowers/borrowerColumns";
@@ -16,15 +16,20 @@ export default function Borrowers() {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [page, setPage] = useState(0);
 
+  const appliedQ = useRef("");
   useEffect(() => {
-    const timer = setTimeout(() => { setQ(search.trim()); setPage(0); }, 300);
+    const timer = setTimeout(() => {
+      const next = search.trim();
+      if (next === appliedQ.current) return;
+      appliedQ.current = next; setQ(next); setPage(0);
+    }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
   const params = { skip: page * PAGE_SIZE, limit: PAGE_SIZE, ...(q && { q }), ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) };
   const { data, isLoading, isError, isFetching, refetch } = useBorrowerList(params);
   const active = !!q || Object.values(filters).some(Boolean);
-  const clear = () => { setSearch(""); setQ(""); setFilters(NO_FILTERS); setPage(0); };
+  const clear = () => { setSearch(""); setQ(""); appliedQ.current = ""; setFilters(NO_FILTERS); setPage(0); };
   const setFilter = (key, value) => { setFilters({ ...filters, [key]: value }); setPage(0); };
   const total = data?.total ?? 0;
   const from = total ? page * PAGE_SIZE + 1 : 0;
@@ -34,7 +39,7 @@ export default function Borrowers() {
     <section data-testid={BORROWERS.page} className="space-y-8">
       <div className="max-w-2xl space-y-3">
         <h1 className="text-h2 text-ink">Borrowers</h1>
-        <p className="text-body text-mute">Search borrowers and filter by loan status, DPD bucket, verification status and agent. Source: simulated data.</p>
+        <p className="text-body text-mute">Search borrowers and filter by loan status, DPD bucket, verification status{(data?.agents || []).length > 0 ? " and agent" : ""}. Source: simulated data.</p>
       </div>
       <BorrowerFilters search={search} onSearch={setSearch} filters={filters} onFilter={setFilter} agents={data?.agents || []} active={active} onClear={clear} />
       <div className="rounded-panel bg-surface p-4 sm:p-6" aria-busy={isFetching}>

@@ -1,0 +1,37 @@
+{
+  "summary": "Step 5 (Borrower list + Borrower 360) tested via public URL. Backend: full internal pytest suite 106/106 passed (incl. tests/test_borrowers.py). New live read-only suite tests/test_step5_live_borrowers.py 14/14 passed: pagination 5/page (BRW-001..005, BRW-006 on page 2, total 6), search Asha->BRW-001, LN-1003->BRW-003, dpd 31-60->BRW-003, CLOSED->[], agent=unassigned->BRW-004..006, agent id->BRW-001..003, bogus enum 422, phone masked XXXXXX+4, paise ints (no floats anywhere in 360 payload), agent sees only BRW-001..003 with empty agents list and 404 on BRW-004..006, Org A users get 404 on BRW-B01 and Org B manager 404 on BRW-001, unauthenticated 401 on list and detail, unknown id 404, 360 for all 6 borrowers has all keys, 12 schedule rows, masked PAN/Aadhaar/phone, no _id/organization_id/password, BRW-001 provisional, BRW-006 SRC-BANK-STALE source. Frontend (Playwright): manager list 1280 shows 5 rows + 'Showing 1–5 of 6 borrowers', Next -> BRW-006 'Showing 6–6', Prev back; search Asha/LN-1003 correct; Clear filters resets search+selects; DPD 31-60 -> BRW-003; CLOSED -> empty state with working Clear filters button; Unassigned -> BRW-004..006; changing filter from page 2 resets to page 1; row click navigates to /borrowers/:id. All six 360 pages render 8 panels (loans, schedule, payments, verification, reconciliation, activity, recommendation, sources), separate source-reported/lender-confirmed figures, provisional label on BRW-001 (and BRW-002), stale chip only on BRW-006, no unmasked 10-digit numbers, Indian grouping (₹17,000.00). Invalid id -> borrower-profile-not-found. Agent at 390: stacked cards only BRW-001..003, no agent filter. 768: table view; 390: cards; scrollWidth == viewport at 1280/768/390 on list and profile. No emoji, no console errors except expected 401 (/auth/me pre-login) and 404 (not-found test).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/v1/borrowers", "issue": "Service loads up to MAX_ROWS=5000 borrowers + all loans/txns/verification records into memory and applies q/status/dpd/verification filters and pagination in Python; fine for MVP seed but will not scale and silently truncates beyond 5000 rows."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Borrowers page pagination", "issue": "Race: the search-debounce useEffect runs on mount and calls setPage(0) 300 ms later, so clicking Next within ~300 ms of the page mounting is silently reverted to page 1 (reproduced in Playwright). Fix: skip setPage(0) when the trimmed search equals current q (e.g. only reset when value changes).", "selector": "[data-testid='borrowers-next-page-button']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Borrowers list for AGENT", "issues": ["Intro copy says 'filter by ... and agent' but agent filter is hidden for agents (minor copy)."]},
+      {"screen": "Borrowers list at 768px", "issues": ["Table is cramped: borrower names, refs and agent names wrap to 2-3 lines; consider hiding/merging a column at 640-900px."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_step5_live_borrowers.py", "/app/backend/tests/test_borrowers.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix mount-time debounce setPage(0) race in Borrowers.jsx (LOW)",
+    "Optional: move list filtering/pagination into Mongo queries/aggregation before real data volumes",
+    "Optional: tweak agent-facing intro copy; improve 768px table density"
+  ],
+  "critical_code_review_comments": [
+    "borrower.py list_borrowers: in-memory filtering/pagination with 5000-row cap; total becomes wrong past cap.",
+    "Borrowers.jsx: useEffect([search]) resets page on initial mount after 300ms.",
+    "Scoping is correct: agent scope added server-side as $and clause, so ?agent= cannot widen it; TenantRepo enforces org; 404 (not 403) used for out-of-scope, which avoids existence leaks."
+  ],
+  "updated_files": ["/app/backend/tests/test_step5_live_borrowers.py"],
+  "success_rate": {"backend": "100%", "frontend": "97% (one low-priority pagination race)"},
+  "test_credentials": "From /app/memory/test_credentials.md + SEED_PASSWORD_* in /app/backend/.env",
+  "seed_data_creation": "None. No seed reset called; live tests are read-only.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Live suite tests/test_step5_live_borrowers.py is read-only and uses live_db_lock. Playwright: wait ~1s after borrowers list mounts before clicking pagination (debounce race). Profile testids: panel-<loans|schedule|payments|verification|reconciliation|activity|recommendation|sources>, loan-LN-100x-source-reported/lender-confirmed/provisional, source-SRC-BANK-STALE-stale."
+}
