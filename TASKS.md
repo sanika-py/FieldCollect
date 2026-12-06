@@ -1,0 +1,59 @@
+# FieldCollect Task Tracker
+
+| Task ID | Task | Priority | Status | Duration | Dependency |
+|---|---|---|---|---|---|
+| T1.1 | Read prompt, design.md, confirm stack, DB and money type | P0 | NOT STARTED | 8 | - |
+| T1.2 | Confirm deployment options | P1 | NOT STARTED | 4 | T1.1 |
+| T1.3 | Create brain.md and TASKS.md | P0 | NOT STARTED | 8 | T1.1 |
+| T2.1 | Scaffold app, install deps | P0 | NOT STARTED | 10 | T1.3 |
+| T2.2 | design-tokens.css and layout shell | P0 | NOT STARTED | 10 | T2.1 |
+| T2.3 | .env.example, README stub | P2 | NOT STARTED | 5 | T2.1 |
+| T3.1 | Models for all 16 tables | P0 | NOT STARTED | 15 | T2.1 |
+| T3.2 | Money utils, audit logger | P0 | NOT STARTED | 10 | T3.1 |
+| T3.3 | Seed script: 2 organizations, fixed demo set | P0 | NOT STARTED | 15 | T3.1 |
+| T4.1 | Login, hashing, JWT cookie | P0 | NOT STARTED | 10 | T3.3 |
+| T4.2 | Role guard, tenant and agent scoping | P0 | NOT STARTED | 10 | T4.1 |
+| T4.3 | Login UI, route guards | P1 | NOT STARTED | 5 | T4.1 |
+| T5.1 | Borrower and loan APIs | P0 | NOT STARTED | 15 | T4.2 |
+| T5.2 | Borrower list screen | P1 | NOT STARTED | 10 | T5.1 |
+| T5.3 | 360 profile screen | P1 | NOT STARTED | 10 | T5.1 |
+| T6.1 | Adapter, import jobs, idempotent import | P0 | NOT STARTED | 12 | T3.3 |
+| T6.2 | Normaliser and 10 checks | P0 | NOT STARTED | 18 | T6.1 |
+| T6.3 | Verification API and UI | P0 | NOT STARTED | 12 | T6.2 |
+| T6.4 | Verification audit events | P0 | NOT STARTED | 8 | T6.2 |
+| T7.1 | Matcher and diff engine | P0 | NOT STARTED | 15 | T6.2 |
+| T7.2 | Exceptions: classes, assign, resolve | P0 | NOT STARTED | 10 | T7.1 |
+| T7.3 | Reconciliation UI side by side | P1 | NOT STARTED | 15 | T7.1 |
+| T8.1 | Rule engine and precedence | P0 | NOT STARTED | 12 | T7.1 |
+| T8.2 | Cases, activities, follow-ups, approval | P1 | NOT STARTED | 15 | T8.1 |
+| T8.3 | Recommendation and case UI | P1 | NOT STARTED | 8 | T8.1 |
+| T9.1 | Dashboard from real queries | P1 | NOT STARTED | 12 | T8.1 |
+| T9.2 | Loading, empty, error states | P1 | NOT STARTED | 10 | T9.1 |
+| T9.3 | Responsive pass at 4 breakpoints | P1 | NOT STARTED | 13 | T9.1 |
+| T10.1 | Backend tests A-J | P0 | NOT STARTED | 10 | T8.1 |
+| T10.2 | RBAC, tenant and security checks | P0 | NOT STARTED | 8 | T4.2 |
+| T10.3 | Browser run, console check | P1 | NOT STARTED | 7 | T9.3 |
+| T11.1 | Prod config, secrets, seed | P0 | NOT STARTED | 8 | T10.3 |
+| T11.2 | Deploy and live check | P0 | NOT STARTED | 12 | T11.1 |
+| T12.1 | Run 3 scenarios live | P0 | NOT STARTED | 5 | T11.2 |
+| T12.2 | Final docs, handover report | P1 | NOT STARTED | 5 | T12.1 |
+
+## Status Definitions
+NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance passed), DEFERRED
+
+## Current Progress
+0 of 35 tasks verified. Estimated 347 min remaining of 360 (estimate; the pod has no wall clock).
+
+Step 1 note: the Step 1 prompt requires all rows to read NOT STARTED. The Step 1 deliverables (T1.1 stack, DB and money type recorded; T1.2 deployment options recorded; T1.3 brain.md and TASKS.md created) exist and passed their Step 1 file checks; I will flip T1.1 to T1.3 to VERIFIED when you approve moving to Step 2.
+
+## Completed Tasks
+None marked VERIFIED yet.
+
+## Blocked Tasks
+None. Open decision before T4.1: auth approach (brain.md D-004).
+
+## Remaining Tasks
+All 35.
+
+## Next Action
+Await go-ahead for Step 2 (T2.1 to T2.3). Checkpoints: stop for approval after Steps 3, 6, 9, 12.
