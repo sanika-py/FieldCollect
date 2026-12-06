@@ -50,3 +50,14 @@ def live_db_lock():
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def pytest_collection_modifyitems(config, items):
+    import os
+
+    if os.environ.get("RUN_LIVE") == "1":
+        return
+    skip = pytest.mark.skip(reason="reads the live demo data, which the reset tests wipe; run alone with RUN_LIVE=1 on a freshly primed demo (scripts/prime_demo.sh)")
+    for item in items:
+        if "_live" in item.fspath.basename:
+            item.add_marker(skip)

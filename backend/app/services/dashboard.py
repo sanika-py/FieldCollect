@@ -1,4 +1,5 @@
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -64,7 +65,7 @@ async def summary(db, actor: Actor) -> dict:
     prior_start = _month_start(this_start - timedelta(days=1))
     current, prior = _period(txns, status, this_start, this_start + timedelta(days=32)), _period(txns, status, prior_start, this_start)
     weeks = _weeks(txns, status, now)
-    pct = round((current - prior) * 100 / prior) if prior > 0 else None
+    pct = int((Decimal(current - prior) * 100 / Decimal(prior)).quantize(Decimal(1), rounding=ROUND_HALF_UP)) if prior > 0 else None
     actions = Counter(r["action_enum"] for r in recs.values())
     attention = []
     for l in loans:

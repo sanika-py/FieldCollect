@@ -19,6 +19,8 @@ def _parse_json(text: str) -> list[Any]:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise FileFormatError(f"The file is not valid JSON ({exc.msg}, line {exc.lineno}).") from exc
+    except RecursionError as exc:
+        raise FileFormatError("The JSON file is nested too deeply.") from exc
     rows = data.get("records") if isinstance(data, dict) else data
     if not isinstance(rows, list):
         raise FileFormatError('A JSON file must be a list of records or {"records": [...]}.')

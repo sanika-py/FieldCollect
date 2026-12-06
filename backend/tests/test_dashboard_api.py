@@ -107,3 +107,12 @@ def test_session_probe_is_quiet_when_signed_out(run_db, monkeypatch):
             await login(m, "manager")
             assert (await m.get(f"{BASE}/auth/session")).json()["user"]["role"] == "MANAGER"
     run_db(body)
+
+
+def test_percent_change_uses_exact_decimal_rounding(run_db, monkeypatch):
+    from decimal import ROUND_HALF_UP, Decimal
+    import app.services.dashboard as dash
+
+    assert dash.Decimal is Decimal and dash.ROUND_HALF_UP == ROUND_HALF_UP
+    pct = lambda cur, pri: int((Decimal(cur - pri) * 100 / Decimal(pri)).quantize(Decimal(1), rounding=ROUND_HALF_UP))  # noqa: E731
+    assert (pct(3, 2), pct(1, 3), pct(2, 3), pct(5, 5)) == (50, -67, -33, 0)

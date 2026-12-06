@@ -8,7 +8,7 @@ const SERIES = [
   { key: "attention_paise", label: "Needs attention", color: "var(--color-chart-amber)", swatch: "bg-chart-amber" },
 ];
 const TICK = { fill: "var(--color-text-muted)", fontSize: 12 };
-const rupees = (paise) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+const rupees = (paise) => formatPaise(paise).split(".")[0];
 
 export const VolumeChart = ({ weeks }) => {
   const empty = weeks.length < 2;
