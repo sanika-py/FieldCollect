@@ -32,7 +32,12 @@ export default function Recommendations() {
       </div>
       {isLoading && <p className="text-small text-mute">Loading recommendations…</p>}
       {isError && <div data-testid={REC.error} role="alert" className="space-y-3"><p className="text-small text-ink">Recommendations could not be loaded.</p><PillButton data-testid={REC.retry} variant="secondary" onClick={() => refetch()}>Try again</PillButton></div>}
-      {data && data.items.length === 0 && <p data-testid={REC.empty} className="text-small text-mute">No recommendations yet. Verify and reconcile payments, then choose Refresh recommendations.</p>}
+      {data && data.items.length === 0 && (
+        <div data-testid={REC.empty} className="space-y-3 text-small text-mute">
+          <p>{action ? "No recommendation matches this filter." : "No recommendations yet. Verify and reconcile payments, then choose Refresh recommendations."}</p>
+          {action && <PillButton data-testid={REC.clearFilter} variant="secondary" onClick={() => setAction("")}>Clear filter</PillButton>}
+        </div>
+      )}
       <div className="space-y-5">{data?.items.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
     </section>
   );

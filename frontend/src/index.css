@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 @layer base {
+  ::placeholder { color: var(--color-text-muted); opacity: 1; }
     html {
         scroll-behavior: smooth;
     }

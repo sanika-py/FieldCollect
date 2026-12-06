@@ -5,6 +5,7 @@ export const REC = {
   error: 'recommendations-error',
   retry: 'recommendations-retry-button',
   empty: 'recommendations-empty',
+  clearFilter: 'recommendations-clear-filter-button',
   filter: 'recommendations-filter',
   card: (id) => `recommendation-card-${id}`,
   action: (id) => `recommendation-action-${id}`,

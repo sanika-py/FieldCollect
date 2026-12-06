@@ -60,7 +60,7 @@ function App() {
             })}
             <Route path="/borrowers/:borrowerId" element={<RoleGuard roles={["MANAGER", "AGENT", "ADMIN"]}><BorrowerProfile /></RoleGuard>} />
             <Route path="/reconciliation/:exceptionId" element={<RoleGuard roles={["MANAGER", "ADMIN"]}><ExceptionDetail /></RoleGuard>} />
-            <Route path="/cases/:caseId" element={<RoleGuard roles={["MANAGER", "AGENT", "ADMIN"]}><CaseDetail /></RoleGuard>} />
+            <Route path="/cases/:caseId" element={<RoleGuard roles={["MANAGER", "AGENT"]}><CaseDetail /></RoleGuard>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

@@ -160,6 +160,7 @@ async def get_case(db, actor: Actor, case_id: str) -> dict:
 
 
 async def create_case(db, actor: Actor, loan_id: str, agent_id: Optional[str], priority: str, follow_up: Optional[datetime]) -> dict:
+    _not_past(follow_up)
     repo = TenantRepo(db, actor.organization_id)
     loan = await repo.find_one("loan_accounts", {"id": loan_id})
     if not loan:
@@ -178,9 +179,16 @@ async def create_case(db, actor: Actor, loan_id: str, agent_id: Optional[str], p
     return await get_case(db, actor, doc["id"])
 
 
+def _not_past(when: Optional[datetime]) -> None:
+    if when is not None and (when if when.tzinfo else when.replace(tzinfo=timezone.utc)) < clock.now():
+        raise AppError(422, "FOLLOW_UP_IN_PAST", "Choose a follow-up date and time that is not in the past")
+
+
 async def update_case(db, actor: Actor, case_id: str, event: str, fields: dict) -> dict:
     repo = TenantRepo(db, actor.organization_id)
     case = await _case(repo, actor, case_id)
+    if event == "CASE_FOLLOW_UP_SET":
+        _not_past(fields["next_follow_up_at"])
     if event == "CASE_ASSIGNED":
         if not await repo.find_one("users", {"id": fields["agent_id"], "role": "AGENT", "active": True}):
             raise AppError(422, "INVALID_AGENT", "Choose an active agent in your organisation")

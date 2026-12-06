@@ -11,8 +11,8 @@ from app.models.enums import ActivityType, CaseStatus, Priority, RecommendationA
 from app.recovery import service
 
 router = APIRouter(prefix="/api/v1", tags=["recovery"])
-STAFF = require_roles("MANAGER", "ADMIN")
-FIELD = require_roles("MANAGER", "ADMIN", "AGENT")
+STAFF = require_roles("MANAGER")
+FIELD = require_roles("MANAGER", "AGENT")
 
 
 def _reason(v: str, n: int = 10) -> str:

@@ -24,7 +24,7 @@ export default function Verification() {
   useEffect(() => { setSelected(null); setLastRun(null); run.reset(); }, [borrowerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const txns = data?.transactions || [];
   const current = txns.find((t) => t.id === selected) || txns.find((t) => t.verification) || txns[0];
-  const onRun = () => run.mutate(undefined, { onSuccess: (out) => { setLastRun(out); setSelected(null); } });
+  const onRun = () => { setLastRun(null); run.mutate(undefined, { onSuccess: (out) => { setLastRun(out); setSelected(null); } }); };
   const items = borrowers.data?.items || [];
 
   return (

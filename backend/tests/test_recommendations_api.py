@@ -173,3 +173,21 @@ def test_hardening_decisions_unique_escalate_once_and_activity_order(run_db, mon
             assert [x.get("note") for x in acts] == ["Borrower disputes the amount", "third", "second", "first"]
             assert len({x["at"] for x in acts}) == 4
     run_db(body)
+
+
+def test_follow_up_in_the_past_is_rejected_and_admin_has_no_recovery_role(run_db, monkeypatch):
+    async def body(db):
+        await prepare(db, monkeypatch)
+        async with client() as m, client() as ad:
+            await login(m, "manager")
+            await login(ad, "admin")
+            await prime(m)
+            case = (await m.get(f"{BASE}/cases")).json()["items"][0]
+            past = await m.post(f"{BASE}/cases/{case['id']}/follow-up", json={"next_follow_up_at": "2026-11-01T10:00:00+05:30"})
+            assert past.status_code == 422 and past.json()["error"]["code"] == "FOLLOW_UP_IN_PAST"
+            assert (await m.post(f"{BASE}/cases/{case['id']}/follow-up", json={"next_follow_up_at": "2026-12-10T11:00:00+05:30"})).status_code == 200
+            loan = case["loan_id"]
+            assert (await m.post(f"{BASE}/cases", json={"loan_id": loan, "next_follow_up_at": "2020-01-01T00:00:00Z"})).status_code in (409, 422)
+            for method, path in (("GET", "/cases"), ("GET", f"/cases/{case['id']}"), ("POST", f"/cases/{case['id']}/status"), ("POST", f"/cases/{case['id']}/escalate"), ("GET", "/recommendations")):
+                assert (await ad.request(method, f"{BASE}{path}", json={} if method == "POST" else None)).status_code == 403, path
+    run_db(body)

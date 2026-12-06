@@ -7,18 +7,20 @@ from app.main import app
 from tests.test_auth import BASE, CREDS, client, login, prepare
 
 ANY = {"ADMIN", "MANAGER", "AGENT"}
+MGR = {"MANAGER"}
+FIELD = {"MANAGER", "AGENT"}
 STAFF = {"ADMIN", "MANAGER"}
 PUBLIC = {("GET", "/api/health"), ("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout"), ("GET", "/api/v1/auth/session")}
 MATRIX = {
     ("POST", "/api/v1/admin/seed/reset"): {"ADMIN"}, ("GET", "/api/v1/audit"): STAFF, ("GET", "/api/v1/audit/filters"): STAFF, ("GET", "/api/v1/auth/me"): ANY,
     ("GET", "/api/v1/borrowers"): ANY, ("GET", "/api/v1/borrowers/{borrower_id}"): ANY, ("GET", "/api/v1/borrowers/{borrower_id}/verification"): ANY,
-    ("GET", "/api/v1/cases"): ANY, ("POST", "/api/v1/cases"): STAFF, ("GET", "/api/v1/cases/{case_id}"): ANY, ("POST", "/api/v1/cases/{case_id}/activities"): ANY,
-    ("POST", "/api/v1/cases/{case_id}/assign"): STAFF, ("POST", "/api/v1/cases/{case_id}/escalate"): ANY, ("POST", "/api/v1/cases/{case_id}/follow-up"): ANY, ("POST", "/api/v1/cases/{case_id}/status"): STAFF,
+    ("GET", "/api/v1/cases"): FIELD, ("POST", "/api/v1/cases"): MGR, ("GET", "/api/v1/cases/{case_id}"): FIELD, ("POST", "/api/v1/cases/{case_id}/activities"): FIELD,
+    ("POST", "/api/v1/cases/{case_id}/assign"): MGR, ("POST", "/api/v1/cases/{case_id}/escalate"): FIELD, ("POST", "/api/v1/cases/{case_id}/follow-up"): FIELD, ("POST", "/api/v1/cases/{case_id}/status"): MGR,
     ("GET", "/api/v1/dashboard/summary"): STAFF, ("GET", "/api/v1/exceptions"): STAFF, ("GET", "/api/v1/exceptions/assignees"): STAFF, ("GET", "/api/v1/exceptions/{exception_id}"): STAFF,
     ("POST", "/api/v1/exceptions/{exception_id}/assign"): STAFF, ("POST", "/api/v1/exceptions/{exception_id}/resolve"): STAFF,
     ("POST", "/api/v1/imports"): STAFF, ("GET", "/api/v1/imports"): STAFF, ("GET", "/api/v1/imports/{job_id}"): STAFF, ("GET", "/api/v1/loans/{loan_id}"): ANY,
-    ("GET", "/api/v1/recommendations"): ANY, ("POST", "/api/v1/recommendations/run"): ANY, ("POST", "/api/v1/recommendations/{rec_id}/approve"): STAFF,
-    ("POST", "/api/v1/recommendations/{rec_id}/override"): STAFF, ("POST", "/api/v1/recommendations/{rec_id}/reject"): STAFF,
+    ("GET", "/api/v1/recommendations"): FIELD, ("POST", "/api/v1/recommendations/run"): FIELD, ("POST", "/api/v1/recommendations/{rec_id}/approve"): MGR,
+    ("POST", "/api/v1/recommendations/{rec_id}/override"): MGR, ("POST", "/api/v1/recommendations/{rec_id}/reject"): MGR,
     ("GET", "/api/v1/reconciliation"): STAFF, ("POST", "/api/v1/reconciliation/run"): STAFF, ("GET", "/api/v1/reconciliation/{record_id}"): STAFF,
     ("GET", "/api/v1/transactions"): ANY, ("POST", "/api/v1/verification/run"): {"MANAGER", "AGENT"}, ("GET", "/api/v1/verification/{verification_id}"): ANY,
 }
