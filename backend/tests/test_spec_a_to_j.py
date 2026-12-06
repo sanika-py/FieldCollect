@@ -1,10 +1,13 @@
 """Build Book Part 1 section 15.2 tests A to J, run against the isolated test database."""
 import csv
 import io
+import uuid
 
 import pytest
 
 from app.core import config
+from app.core.clock import now as clock_now
+from app.core.security import hash_password
 from database.seed import data as d
 from tests.test_auth import BASE, client, login, prepare
 from tests.test_recommendations_api import prime, recs
@@ -17,6 +20,16 @@ ORG_A, ORG_B = d.org_id(d.ORG_A), d.org_id(d.ORG_B)
 def _env(monkeypatch):
     monkeypatch.setattr(config, "COOKIE_SECURE", False)
     monkeypatch.setattr(config, "DEMO_MODE", True)
+
+
+async def add_agent(db, org_key: str, email: str, password: str) -> str:
+    """Inserts an extra AGENT user into the throwaway test database only (the demo seed has one agent, in Org A)."""
+    role = await db.roles.find_one({"name": "AGENT"}) or await db.roles.find_one({"code": "AGENT"})
+    uid = str(uuid.uuid4())
+    ts = clock_now()
+    await db.users.insert_one({"id": uid, "created_at": ts, "updated_at": ts, "organization_id": d.org_id(org_key), "email": email, "full_name": f"Test Agent {org_key}2",
+                               "role_id": role["id"], "role": "AGENT", "active": True, "password_hash": hash_password(password)})
+    return uid
 
 
 async def txn_status(db, ref):
@@ -141,7 +154,9 @@ def test_G_tenant_isolation(run_db, monkeypatch):
             await b.post(f"{BASE}/reconciliation/run", json={})
             await b.post(f"{BASE}/recommendations/run", json={})
             brec = (await b.get(f"{BASE}/recommendations")).json()["items"][0]
-            case = await b.post(f"{BASE}/cases", json={"loan_id": brec["loan_id"], "agent_id": (await db.users.find_one({"organization_id": ORG_B, "role": "AGENT"}) or {"id": None})["id"]})
+            b_agent = await add_agent(db, d.ORG_B, "agent.b@test.fieldcollect", "test-agent-b-pw")  # Org B has no seeded agent; without one no Org B case exists to probe
+            case = await b.post(f"{BASE}/cases", json={"loan_id": brec["loan_id"], "agent_id": b_agent})
+            assert case.status_code == 201, case.text
             ids = {"borrowers": bb, "loans": brec["loan_id"]}
             for path in (f"/borrowers/{bb}", f"/borrowers/{bb}/verification", f"/loans/{brec['loan_id']}"):
                 assert (await a.get(f"{BASE}{path}")).status_code == 404, path
@@ -151,15 +166,17 @@ def test_G_tenant_isolation(run_db, monkeypatch):
             assert (await a.post(f"{BASE}/recommendations/{brec['id']}/approve", json={})).status_code == 404
             assert (await a.post(f"{BASE}/recommendations/{brec['id']}/reject", json={"reason": "not mine to reject"})).status_code == 404
             assert (await a.post(f"{BASE}/cases", json={"loan_id": brec["loan_id"]})).status_code == 404
-            if case.status_code == 201:
-                cid = case.json()["id"]
-                assert (await a.get(f"{BASE}/cases/{cid}")).status_code == 404 and (await a.post(f"{BASE}/cases/{cid}/activities", json={"type": "NOTE", "note": "x"})).status_code == 404
+            cid = case.json()["id"]
+            assert (await a.get(f"{BASE}/cases/{cid}")).status_code == 404 and (await a.post(f"{BASE}/cases/{cid}/activities", json={"type": "NOTE", "note": "x"})).status_code == 404
+            for path in (f"/cases/{cid}/assign", f"/cases/{cid}/escalate", f"/cases/{cid}/follow-up", f"/cases/{cid}/status"):
+                assert (await a.post(f"{BASE}{path}", json={})).status_code in (404, 422), path  # 422 only when the body is checked before the lookup
+            assert (await a.post(f"{BASE}/cases/{cid}/escalate", json={"reason": "probing another lender"})).status_code == 404
             for coll, path in (("payment_transactions", "/transactions/{}"), ("exceptions", "/exceptions/{}"), ("reconciliation_records", "/reconciliation/{}"), ("verification_records", "/verification/{}"), ("import_jobs", "/imports/{}")):
                 for doc in await db[coll].find({"organization_id": ORG_B}).to_list(20):
                     assert (await a.get(f"{BASE}{path.format(doc['id'])}")).status_code == 404, (coll, doc["id"])
             b_refs = {"BRW-B01"}
             lists = [(await a.get(f"{BASE}/borrowers", params={"limit": 100})).json()["items"], (await a.get(f"{BASE}/recommendations")).json()["items"], (await a.get(f"{BASE}/cases")).json()["items"],
-                     (await a.get(f"{BASE}/exceptions", params={"limit": 100})).json()["items"], (await a.get(f"{BASE}/reconciliation", params={"limit": 100})).json()["records"] if False else [],
+                     (await a.get(f"{BASE}/exceptions", params={"limit": 100})).json()["items"], (await a.get(f"{BASE}/reconciliation", params={"limit": 100})).json()["items"], (await a.get(f"{BASE}/imports")).json().get("items", []),
                      (await a.get(f"{BASE}/transactions", params={"limit": 100})).json().get("items", [])]
             blob = str(lists) + str((await a.get(f"{BASE}/audit", params={"limit": 100})).json()) + str((await a.get(f"{BASE}/dashboard/summary")).json())
             assert "BRW-B01" not in blob and bb not in blob and brec["loan_id"] not in blob
@@ -227,4 +244,33 @@ def test_J_exception_lifecycle(run_db, monkeypatch):
             events = await db.audit_logs.find({"entity_id": eid}).sort("at", 1).to_list(20)
             assert [e["event_type"] for e in events if e["event_type"] != "EXCEPTION_OPENED"] == ["EXCEPTION_ASSIGNED", "EXCEPTION_RESOLVED"]
             assert all(e["actor"]["user_id"] and e["stage"] == "RECONCILE" for e in events)
+    run_db(body)
+
+
+def test_agent_cannot_fetch_another_agents_borrower(run_db, monkeypatch):
+    """Security check: a second agent in the same organisation owns BRW-004; agent A gets 404 on it, agent 2 sees it."""
+    async def body(db):
+        await prepare(db, monkeypatch)
+        a2 = await add_agent(db, d.ORG_A, "agent.a2@test.fieldcollect", "test-agent-a2-pw")
+        await db.borrowers.update_one({"id": bid("BRW-004")}, {"$set": {"assigned_agent_id": a2}})
+        async with client() as m, client() as a, client() as x:
+            await login(m, "manager")
+            await prime(m)
+            await login(a, "agent")
+            assert (await x.post(f"{BASE}/auth/login", json={"email": "agent.a2@test.fieldcollect", "password": "test-agent-a2-pw"})).status_code == 200
+            b4 = bid("BRW-004")
+            assert (await x.get(f"{BASE}/borrowers/{b4}")).status_code == 200  # the owner can read it, so the 404 below is about ownership
+            for path in (f"/borrowers/{b4}", f"/borrowers/{b4}/verification"):
+                assert (await a.get(f"{BASE}{path}")).status_code == 404, path
+            assert (await a.post(f"{BASE}/verification/run", json={"borrower_id": b4})).status_code == 404
+            loan = (await x.get(f"{BASE}/borrowers/{b4}")).json()["loans"][0]["id"]
+            assert (await a.get(f"{BASE}/loans/{loan}")).status_code == 404
+            for doc in await db.payment_transactions.find({"organization_id": ORG_A, "borrower_ref_reported": "BRW-004"}).to_list(10):
+                assert (await a.get(f"{BASE}/transactions/{doc['id']}")).status_code == 404
+            for doc in await db.verification_records.find({"organization_id": ORG_A, "borrower_id": b4}).to_list(10):
+                assert (await a.get(f"{BASE}/verification/{doc['id']}")).status_code == 404
+            refs = {i["borrower_ref"] for i in (await a.get(f"{BASE}/borrowers", params={"limit": 100})).json()["items"]}
+            assert refs == {"BRW-001", "BRW-002", "BRW-003"}
+            blob = str((await a.get(f"{BASE}/transactions", params={"limit": 100})).json()) + str((await a.get(f"{BASE}/recommendations")).json()) + str((await a.get(f"{BASE}/cases")).json())
+            assert "BRW-004" not in blob and b4 not in blob
     run_db(body)

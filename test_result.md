@@ -101,3 +101,52 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+user_problem_statement: "FieldCollect Step 10 - Testing and bug fixing (Build Book Part 1 sec 15.2 A-J, security checks, money checks, UI checks at 4 breakpoints, keyboard path, console clean)."
+frontend:
+  - task: "Placeholder colour uses the muted design token (#6b6b6b) on every input/textarea"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/index.css"
+    stuck_count: 1
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "iteration_13: placeholders without explicit class still #9ca3af (preflight more specific)."
+        - working: "NA"
+          agent: "main"
+          comment: "Selector changed to input::placeholder, textarea::placeholder in @layer base; emitted after preflight."
+  - task: "Step 10 UI checks: 4 breakpoints, forms, empty states, keyboard login+verification, role nav, storage, console"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/*"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Full Step 10 browser pass after re-import (new env and credentials)."
+backend:
+  - task: "Build Book tests A-J + security matrix"
+    implemented: true
+    working: true
+    file: "backend/tests/test_spec_a_to_j.py, backend/tests/test_security_matrix.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Isolated DB: 171 passed, 138 skipped (live files). Test G strengthened (reconciliation+imports lists checked, Org B case really created), new test_agent_cannot_fetch_another_agents_borrower."
+test_plan:
+  current_focus:
+    - "Step 10 UI checks: 4 breakpoints, forms, empty states, keyboard login+verification, role nav, storage, console"
+    - "Placeholder colour uses the muted design token (#6b6b6b) on every input/textarea"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+agent_communication:
+  - agent: "main"
+    message: "Step 10 after re-import. Backend done in isolated DB. Please run browser UI checks only; credentials in /app/memory/test_credentials.md. Do NOT run the backend live-reset tests."
