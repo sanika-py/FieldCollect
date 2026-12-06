@@ -2,12 +2,12 @@
 
 | Task ID | Task | Priority | Status | Duration | Dependency |
 |---|---|---|---|---|---|
-| T1.1 | Read prompt, design.md, confirm stack, DB and money type | P0 | NOT STARTED | 8 | - |
-| T1.2 | Confirm deployment options | P1 | NOT STARTED | 4 | T1.1 |
-| T1.3 | Create brain.md and TASKS.md | P0 | NOT STARTED | 8 | T1.1 |
-| T2.1 | Scaffold app, install deps | P0 | NOT STARTED | 10 | T1.3 |
-| T2.2 | design-tokens.css and layout shell | P0 | NOT STARTED | 10 | T2.1 |
-| T2.3 | .env.example, README stub | P2 | NOT STARTED | 5 | T2.1 |
+| T1.1 | Read prompt, design.md, confirm stack, DB and money type | P0 | VERIFIED | 8 | - |
+| T1.2 | Confirm deployment options | P1 | VERIFIED | 4 | T1.1 |
+| T1.3 | Create brain.md and TASKS.md | P0 | VERIFIED | 8 | T1.1 |
+| T2.1 | Scaffold app, install deps | P0 | VERIFIED | 10 | T1.3 |
+| T2.2 | design-tokens.css and layout shell | P0 | VERIFIED | 10 | T2.1 |
+| T2.3 | .env.example, README stub | P2 | VERIFIED | 5 | T2.1 |
 | T3.1 | Models for all 16 tables | P0 | NOT STARTED | 15 | T2.1 |
 | T3.2 | Money utils, audit logger | P0 | NOT STARTED | 10 | T3.1 |
 | T3.3 | Seed script: 2 organizations, fixed demo set | P0 | NOT STARTED | 15 | T3.1 |
@@ -42,18 +42,19 @@
 NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance passed), DEFERRED
 
 ## Current Progress
-0 of 35 tasks verified. Estimated 347 min remaining of 360 (estimate; the pod has no wall clock).
-
-Step 1 note: the Step 1 prompt requires all rows to read NOT STARTED. The Step 1 deliverables (T1.1 stack, DB and money type recorded; T1.2 deployment options recorded; T1.3 brain.md and TASKS.md created) exist and passed their Step 1 file checks; I will flip T1.1 to T1.3 to VERIFIED when you approve moving to Step 2.
+6 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3). Time tracking dropped at the user's request.
 
 ## Completed Tasks
-None marked VERIFIED yet.
+- T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
+- T2.1: /api/health returns {"status":"ok","db":"connected","version":"0.1.0"} through the preview URL.
+- T2.2: design-tokens.css is the only token source (grep found no hex/rgb/gradient elsewhere); shell, header, banner, PillButton, StatusChip checked in a real browser at 1280, 1024 and 390 px.
+- T2.3: .env.example (names only) and README.md exist.
 
 ## Blocked Tasks
-None. Open decision before T4.1: auth approach (brain.md D-004).
+None. Open decision before T4.1: the user will decide auth before Step 4 (brain.md D-004).
 
 ## Remaining Tasks
 All 35.
 
 ## Next Action
-Await go-ahead for Step 2 (T2.1 to T2.3). Checkpoints: stop for approval after Steps 3, 6, 9, 12.
+Await Step 3 (T3.1 to T3.3, Checkpoint 1). Checkpoints: stop for approval after Steps 3, 6, 9, 12.

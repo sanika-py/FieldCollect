@@ -1,56 +1,64 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { AppShell } from "@/components/layout/AppShell";
+import { RoleGuard } from "@/components/layout/RoleGuard";
+import { NAV_ITEMS, homePathFor } from "@/utils/navigation";
+import Admin from "@/pages/Admin";
+import Audit from "@/pages/Audit";
+import Borrowers from "@/pages/Borrowers";
+import Cases from "@/pages/Cases";
+import Dashboard from "@/pages/Dashboard";
+import DesignCheck from "@/pages/DesignCheck";
+import Login from "@/pages/Login";
+import NotFound from "@/pages/NotFound";
+import Reconciliation from "@/pages/Reconciliation";
+import Recommendations from "@/pages/Recommendations";
+import Verification from "@/pages/Verification";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const PAGES = {
+  dashboard: Dashboard,
+  borrowers: Borrowers,
+  verification: Verification,
+  reconciliation: Reconciliation,
+  recommendations: Recommendations,
+  cases: Cases,
+  audit: Audit,
+  admin: Admin,
+};
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
+const Start = () => {
+  const { user } = useAuth();
+  return <Navigate to={user ? homePathFor(user.role) : "/login"} replace />;
 };
 
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          <Route element={<AppShell />}>
+            <Route path="/" element={<Start />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/design-check" element={<DesignCheck />} />
+            {NAV_ITEMS.map(({ key, path, roles }) => {
+              const Page = PAGES[key];
+              return (
+                <Route
+                  key={key}
+                  path={path}
+                  element={
+                    <RoleGuard roles={roles}>
+                      <Page />
+                    </RoleGuard>
+                  }
+                />
+              );
+            })}
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </div>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

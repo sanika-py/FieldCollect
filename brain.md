@@ -1,6 +1,6 @@
 # FieldCollect Project Brain
 
-Last updated: Step 1 (architecture lock). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
+Last updated: Step 2 (application foundation). Synthetic data only. Source documents: `design.md` (Payline reference), FieldCollect Build Book (Parts 1 and 2, 47 pages).
 
 ## 1. Project Overview
 Verification-first debt recovery and account verification MVP for Indian banks, NBFCs and digital lenders. It consolidates borrower, loan, payment and lender-ledger records, verifies each payment, reconciles it against the lender ledger, raises exceptions, and recommends the next permissible recovery action using fixed rules. A person acts; the system never contacts a borrower or moves money. All data is synthetic and labelled.
@@ -67,6 +67,8 @@ India rules: modes UPI, NACH, IMPS, NEFT, cash-at-branch; UTR 12-digit numeric f
 | Money | Integer paise (`*_paise` fields) | Python `Decimal` used only to parse input strings. No floats. See D-002. |
 | Tests | pytest (unit + integration), platform testing agent for browser/API runs | |
 | Monitoring | `GET /api/health` -> `{status, db, version}` + audit log | Prometheus/Grafana deferred. |
+
+Step 2 confirmed in the running app: React 19 + Tailwind 3.4 build and hot-reload, FastAPI on port 8001 via supervisor (`server.py` imports `app.main`), MongoDB reachable, `GET /api/health` works through the preview URL. Frontend design tokens flow only from `design-tokens.css` into Tailwind (`tailwind.config.js` maps every colour, radius, shadow and type size to `var(--token)`); the template's shadcn HSL variables were removed.
 
 Real-stack deviations from the Build Book (all recorded in section 30): Mongo instead of Postgres; routes under `/api` (platform ingress rule) with `/api/v1` kept as the versioned prefix for business routes, health at unversioned `/api/health`; env names `MONGO_URL`/`DB_NAME` instead of `DB_URL`; CRA/JavaScript instead of Vite/TypeScript; entry `server.py` instead of `app/main.py`.
 
@@ -207,25 +209,85 @@ Open design points: (a) design.md and Build Book 11.4 forbid a sidebar; the earl
 Role matrix: admin only for user management and seed reset; manager for approvals and dashboard; agent only for assigned borrowers and own cases; no auth -> 401; any role gets 404 for another organisation's records. Server-side checks on every route. No token in localStorage if cookie auth is used; cookie httpOnly; passwords never in responses or logs; PAN/Aadhaar/phone masked to last 4. Malware scanning of uploads deferred (limitation). Retention policy to be described in README.
 
 ## 18. Directory Structure
-Planned tree in section 9. Actual tree is recorded after Step 2. At Step 1 the repo still contains only the platform template (`backend/server.py` with a status-check example, template `frontend/src`).
+Actual tree after Step 2 (only folders that are used):
+```
+/app/backend/server.py                      imports app.main (supervisor runs server:app)
+/app/backend/app/main.py                    FastAPI app, CORS, GET /api/health
+/app/backend/app/core/{config.py,database.py}
+/app/frontend/src/styles/design-tokens.css  ONLY token source
+/app/frontend/src/index.css                 base styles that read the tokens
+/app/frontend/tailwind.config.js            maps Tailwind names to var(--token)
+/app/frontend/src/App.js                    routes + role guards
+/app/frontend/src/components/layout/        AppShell, AppHeader, NavLinks, BrandMark, DemoBanner, RoleGuard
+/app/frontend/src/components/common/        PillButton, StatusChip, StubPage
+/app/frontend/src/pages/                    Login, Dashboard, Borrowers, Verification, Reconciliation, Recommendations, Cases, Audit, Admin, NotFound, DesignCheck
+/app/frontend/src/{context/AuthContext.jsx, services/api.js, hooks/useHealth.js, utils/navigation.js, constants/testIds/{auth,shell,index}.js}
+/app/{brain.md,TASKS.md,README.md,.env.example}
+```
+Not created yet (created when used): models, schemas, services, verification, reconciliation, recommendations, integrations, recovery, audit, database/seed, docs/, backend/tests.
 
 ## 19. Environment Variables
-Names only (never values, never in files committed). Platform-provided and protected: `MONGO_URL`, `DB_NAME` (backend), `REACT_APP_BACKEND_URL` (frontend). To be added: `JWT_SECRET` (if custom auth), `SEED_PASSWORD_MANAGER`, `SEED_PASSWORD_AGENT`, `SEED_PASSWORD_ADMIN`, `FRESHNESS_HOURS` (default 24), `DEMO_MODE`, `DEMO_NOW`. Production secrets are set through Publish -> Secrets tab (a republish is needed to apply).
+Names only. Actual names differ from the Build Book where the platform requires it (D-008).
+- Backend, platform-provided and protected: `MONGO_URL`, `DB_NAME`, `CORS_ORIGINS`.
+- Backend, added in Step 2 (no defaults in code; the app fails fast if missing): `FRESHNESS_HOURS` (24), `DEMO_MODE` (true).
+- Backend, listed in `.env.example` but not yet used: `JWT_SECRET`, `SEED_PASSWORD_MANAGER`, `SEED_PASSWORD_AGENT`, `SEED_PASSWORD_ADMIN` (arrive with Steps 3-4; depend on the auth decision).
+- Frontend, platform-provided: `REACT_APP_BACKEND_URL`.
+- The Step 2 prompt lists `DB_URL`; the platform's protected names `MONGO_URL` and `DB_NAME` are used instead, so `.env.example` lists those two.
+- Production: `FRESHNESS_HOURS` and `DEMO_MODE` must be added in Publish > Secrets before the first publish, otherwise the backend will not start (Step 11 item).
 
 ## 20. Task Status
-Mirrors `TASKS.md`. 35 tasks. Step 1 deliverables created; all rows still NOT STARTED as the Step 1 prompt requires. 0 of 35 VERIFIED.
+Mirrors `TASKS.md`. 6 of 35 VERIFIED (T1.1-T1.3, T2.1-T2.3). Next: Step 3 (T3.1-T3.3, Checkpoint 1).
 
 ## 21. Files Created and Modified
-Step 1: created `/app/brain.md`, `/app/TASKS.md`. Downloaded the two source documents to `/tmp/fc/` for reading only (outside the repo). No other file touched. No feature code written.
+Step 1: created `/app/brain.md`, `/app/TASKS.md`.
+
+Step 2 created:
+- Backend: `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/__init__.py`, `backend/app/core/config.py`, `backend/app/core/database.py`.
+- Backend modified: `backend/server.py` (template status-check routes removed; now imports `app.main`), `backend/.env` (added `FRESHNESS_HOURS`, `DEMO_MODE`).
+- Frontend created: `src/styles/design-tokens.css`, `src/context/AuthContext.jsx`, `src/services/api.js`, `src/hooks/useHealth.js`, `src/utils/navigation.js`, `src/constants/testIds/shell.js`, `src/components/common/{PillButton,StatusChip,StubPage}.jsx`, `src/components/layout/{AppShell,AppHeader,NavLinks,BrandMark,DemoBanner,RoleGuard}.jsx`, `src/pages/{Login,Dashboard,Borrowers,Verification,Reconciliation,Recommendations,Cases,Audit,Admin,NotFound,DesignCheck}.jsx`.
+- Frontend modified: `src/App.js` (template splash replaced by routes), `src/index.js` (imports tokens), `src/index.css` (template colour variables replaced by token-based base styles), `src/constants/testIds/index.js`, `tailwind.config.js`, `public/index.html` (title, description, Inter 400/500/600; the platform's own scripts left untouched).
+- Frontend deleted: `src/App.css`, `src/constants/testIds/home.js` (template leftovers).
+- Root: `.env.example`, `README.md` (replaced the one-line placeholder).
 
 ## 22. Commands Executed
-Step 1 (read-only checks): download `design.md` and the Build Book PDF to `/tmp/fc`; `pdftotext` on the PDF; `pip list`, `which psql`, `node -v`, `yarn -v`, `supervisorctl status`; PyMongo connect + `server_info()` (Mongo 7.0.48 reachable; only the template `status_checks` collection exists).
+Step 1: read-only checks (see earlier entry).
+
+Step 2:
+- `curl -s -i $REACT_APP_BACKEND_URL/api/health`
+- `python3` negative test of `db_state()` against an unreachable Mongo address.
+- `grep` checks for hex/rgb/hsl literals, gradients and `float(` outside the allowed places.
+- `npx tailwindcss -c tailwind.config.js -i src/index.css -o /tmp/fc/out.css` to confirm the utilities generate.
+- `sudo supervisorctl restart frontend` once: the dev server had cached stale CSS after the first compile (only the compile errors from the in-progress file writes were seen before).
+- Playwright runs through the screenshot tool at 1280, 1024 and 390 px.
 
 ## 23. Test Results
-Step 1 has no tests by design. Verification performed: both files exist; sections 5 and 8-14 contain content (see Step 1 report for the grep output).
+Step 2 (real output):
+```
+GET /api/health (preview URL) -> HTTP/2 200  {"status":"ok","db":"connected","version":"0.1.0"}
+db_state() with unreachable Mongo -> "unavailable"   (health would return status "degraded")
+grep hex/rgb/hsl outside design-tokens.css (src, tailwind.config.js, index.html; excluding the untouched shadcn ui folder) -> no matches
+grep "gradient" in src (excluding ui folder) -> no matches
+grep "float(" in backend/app -> no matches
+```
+Browser-measured values (computed styles):
+```
+capsule: background rgb(21,21,21) = #151515, border-radius 999px, shadow 0 4px 18px rgba(20,20,20,.06) = --shadow-nav
+Sign out: border rgb(168,217,54) = #a8d936, height 48px
+active nav link: rgb(168,217,54); banner background rgb(244,244,244) = #f4f4f4
+lime chip dot rgb(168,217,54); pending dot rgb(243,154,50); unverified dot rgb(119,119,119)
+chip colours: verified bg rgb(234,245,208) text #151515; mismatch bg #151515 text white; proceed bg #a8d936
+container width at 1280: 1152 px capsule inside a 1280 main (gutter 64 px = clamp(20px,5vw,80px))
+```
+There are no automated unit tests yet (Step 2 requires none). Nothing here is a pytest result.
 
 ## 24. Browser Verification
-None in Step 1.
+Step 2 (screenshot tool, headless Chromium):
+- 1280 px: login, manager dashboard (7 links, role chip, Sign out all inside the capsule, no horizontal scroll), design-check page (15 chips, 3 button variants, 48 px heights).
+- 1024 px: manager (longest nav) fits inside the capsule after tightening link padding and hiding the role chip below 1280 px; no horizontal scroll.
+- 390 px: capsule shows logo, menu control and Sign out; menu opens (aria-expanded true), lists 7 links, closes after choosing a link and on Escape; login page has no horizontal scroll.
+- Behaviour checked: unauthenticated /dashboard redirects to /login; agent opening /dashboard is sent to /borrowers; admin sees Dashboard, Borrowers, Exceptions, Audit, Admin; unknown URL shows 404 page with a working button; Sign out clears the preview role and returns to /login.
+- Console: only the platform's PostHog "user agent looks like a bot" warnings (injected by the platform script in `index.html`); no application errors or failed requests.
+- Not yet checked: 768 px, 1440 px, keyboard-only walkthrough, screen reader behaviour (planned for the Step 9 responsive pass).
 
 ## 25. Deployment Status
 Not deployed. Options and limits (answers from the platform support agent; items marked UNKNOWN could not be confirmed):
@@ -243,22 +305,24 @@ Production database: first publish migrates preview data into a managed MongoDB 
 What needs your approval or an account: (1) an Emergent account with enough credits and a plan that allows deploying (I will not publish without your explicit approval; the Publish action charges credits); (2) a custom domain only if you want one (you own it, plus DNS access); (3) production secrets (seed passwords, JWT secret) must be entered by you through the Secrets tab; (4) Postgres would need a Supabase or own-hosted database and its own account, which is NOT planned.
 
 ## 26. Known Bugs and Blockers
-No code exists, so no bugs. Items recorded in Step 1:
-- B-001 (resolved): the Step 1 prompt asks to read brain.md/TASKS.md first; neither existed (Step 1 creates them). Used Build Book sections 28 and 29 (initial brain.md / TASKS.md) as the base.
-- B-002 (resolved): in my earlier "Ready" reply I said Part 2 of the Build Book was missing. That was wrong: the supplied PDF contains Part 2 (sections 16-35, from page 28). Step prompts and the test, deployment and handover sections are available.
-- B-003 (open, needs your decision before Step 4): auth approach (D-004).
-- B-004 (open, minor): design.md and the earlier approved plan differ on sidebar and red (D-005).
-- B-005 (note): Build Book Part 2 step prompts use the header "Read brain.md (sections 5, 8-14, 20, 26, 29)". The numbering of the initial brain.md in Part 2 section 28 matches this file's 30 sections; "section 19" in the Step 1 prompt refers to the book's section 28 (the numbering note on page 46 explains the offset).
-- Time tracking: I have no wall clock inside the pod; minutes reported are estimates of effort, not measured.
+- B-001, B-002 (resolved in Step 1): see earlier notes.
+- B-003 (open): auth approach. The user will decide before Step 4 (D-004). Until then the header uses a clearly labelled preview-role switch (see B-006).
+- B-004 (resolved): design conflicts settled by the user: strictly follow design.md (D-005 confirmed).
+- B-005 (resolved): time tracking dropped at the user's request; no minute estimates are reported any more.
+- B-006 (open, by design until Step 4): `AuthContext` is a frontend-only preview. The Login page offers three "Recovery Manager / Agent / Admin" buttons that only switch which navigation is shown (stored in `sessionStorage`). There is no server session, no data is behind any route, and the real sign-in replaces it in Step 4. It must be removed then.
+- B-007 (open, minor): at 1024-1279 px the role chip is hidden (no room in the capsule). The role is shown from 1280 px and in the mobile menu only.
+- B-008 (open, minor): `text-muted` #777777 on white is about 4.48:1 on white, just under the WCAG AA 4.5:1 limit for small text. It is used only for non-essential helper text per Build Book 11.8; revisit in the Step 9 accessibility pass.
+- B-009 (note): `/design-check` is an unlinked QA page for tokens, buttons and chips. Decide at Step 11 whether to keep or remove it.
+- Dev-server note: after many new files were written at once, the CRA dev server served CSS without the new utilities until it was restarted once. Restart the frontend if styles look missing.
 
 ## 27. Deferred Features
 Borrower portal, AI/NLP assistant and call transcription, predictive analytics, live lender/gateway integrations, scheduled syncs, mobile app, email/chat notifications, Postgres, Prometheus/Grafana, consent records, malware scanning of uploads.
 
 ## 28. Remaining Time
-360-minute budget. Step 1 cap 20. Estimated used: about 13. Estimated remaining: about 347 (estimate, see B-005 note on timing).
+Time tracking is off at the user's request. Not reported.
 
 ## 29. Next Action
-Wait for your go-ahead for Step 2 (application foundation: design tokens, shell, health endpoint). Decide D-004 before Step 4; D-005 before Step 2 if you want a sidebar or red.
+Await Step 3 (database models, money utils, audit logger, seed; Checkpoint 1 after it). Auth decision (D-004) is needed before Step 4.
 
 ## 30. Decision History
 | ID | Date | Decision | Reason |
@@ -271,3 +335,8 @@ Wait for your go-ahead for Step 2 (application foundation: design tokens, shell,
 | D-006 | 2026-12-06 | Routes live under `/api/v1/...` (health at `/api/health`); entry file stays `backend/server.py`. | Platform ingress sends only `/api/*` to port 8001; supervisor starts `server:app`. |
 | D-007 | 2026-12-06 | Frontend stays JavaScript (CRA/CRACO), not TypeScript/Vite. | Platform template; changing the toolchain adds risk without helping the checkpoints. |
 | D-008 | 2026-12-06 | Env names `MONGO_URL`/`DB_NAME` replace the book's `DB_URL`. | Platform-protected variables; must not be renamed. |
+| D-009 | 2026-12-06 | Header/nav: ink capsule only, no sidebar; no red anywhere; failures use ink chips. Confirmed by the user ("strictly stick to design.md"). | Closes D-005. |
+| D-010 | 2026-12-06 | Navigation labels shortened to fit the capsule at 1024 px: "Exceptions" (page: Reconciliation and exceptions) and "Next steps" (page: Recommendations); "Verification", "Cases", "Audit", "Admin" unchanged. | Seven full labels overflowed the capsule at 1024-1280 px. design.md fixes the capsule pattern but not link names. |
+| D-011 | 2026-12-06 | UNVERIFIED and INSUFFICIENT_EVIDENCE chips use ink text with a grey dot, not muted-grey text. | Build Book 11.5 says muted text; design.md section 14 requires AA contrast, and #777 on #F4F4F4 is below 4.5:1. Same colours, only text colour changes. |
+| D-012 | 2026-12-06 | Added type-scale and control tokens (display, h2, h3, label, numeric, line-heights, `--radius-control`, `--control-height`) to design-tokens.css. | They come from design.md section 3 / Build Book 11.2 and 11.6 so no size is hard-coded elsewhere. |
+| D-013 | 2026-12-06 | Time estimates dropped. | User instruction. |

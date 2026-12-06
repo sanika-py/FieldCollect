@@ -1,84 +1,76 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-    // `overline` is a Tailwind utility; without this an app's own eyebrow-label class draws a line above the text.
-    blocklist: ["overline"],
-    darkMode: ["class"],
-    content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-    "./public/index.html"
-  ],
+  blocklist: ["overline"],
+  content: ["./src/**/*.{js,jsx,ts,tsx}", "./public/index.html"],
   theme: {
     extend: {
-      borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)'
-      },
       colors: {
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))'
+        white: "var(--color-white)",
+        ink: "var(--color-ink)",
+        lime: {
+          DEFAULT: "var(--color-key-lime)",
+          hover: "var(--color-key-lime-hover)",
+          soft: "var(--color-key-lime-soft)",
         },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))'
+        surface: {
+          DEFAULT: "var(--color-surface)",
+          soft: "var(--color-surface-soft)",
         },
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))'
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))'
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))'
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))'
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))'
-        },
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
+        mute: "var(--color-text-muted)",
+        orange: "var(--color-status-orange)",
         chart: {
-          '1': 'hsl(var(--chart-1))',
-          '2': 'hsl(var(--chart-2))',
-          '3': 'hsl(var(--chart-3))',
-          '4': 'hsl(var(--chart-4))',
-          '5': 'hsl(var(--chart-5))'
-        }
-      },
-      keyframes: {
-        'accordion-down': {
-          from: {
-            height: '0'
-          },
-          to: {
-            height: 'var(--radix-accordion-content-height)'
-          }
+          purple: "var(--color-chart-purple)",
+          pink: "var(--color-chart-pink)",
+          amber: "var(--color-chart-amber)",
         },
-        'accordion-up': {
-          from: {
-            height: 'var(--radix-accordion-content-height)'
-          },
-          to: {
-            height: '0'
-          }
-        }
+        background: "var(--color-white)",
+        foreground: "var(--color-ink)",
+        card: { DEFAULT: "var(--color-white)", foreground: "var(--color-ink)" },
+        popover: { DEFAULT: "var(--color-white)", foreground: "var(--color-ink)" },
+        primary: { DEFAULT: "var(--color-ink)", foreground: "var(--color-white)" },
+        secondary: { DEFAULT: "var(--color-surface-soft)", foreground: "var(--color-ink)" },
+        muted: { DEFAULT: "var(--color-surface-soft)", foreground: "var(--color-text-muted)" },
+        accent: { DEFAULT: "var(--color-surface-soft)", foreground: "var(--color-ink)" },
+        destructive: { DEFAULT: "var(--color-ink)", foreground: "var(--color-white)" },
+        border: "var(--color-border)",
+        input: "var(--color-border)",
+        ring: "var(--color-ink)",
+      },
+      fontFamily: { sans: "var(--font-sans)" },
+      fontSize: {
+        display: ["var(--font-size-display)", { lineHeight: "var(--line-height-display)" }],
+        h2: ["var(--font-size-h2)", { lineHeight: "var(--line-height-h2)" }],
+        h3: ["var(--font-size-h3)", { lineHeight: "var(--line-height-h3)" }],
+        body: ["var(--font-size-body)", { lineHeight: "var(--line-height-body)" }],
+        small: ["var(--font-size-small)", { lineHeight: "var(--line-height-small)" }],
+        label: ["var(--font-size-label)", { lineHeight: "var(--line-height-label)" }],
+        numeric: ["var(--font-size-numeric)", { lineHeight: "var(--line-height-numeric)" }],
+      },
+      borderRadius: {
+        pill: "var(--radius-pill)",
+        card: "var(--radius-card)",
+        panel: "var(--radius-panel)",
+        control: "var(--radius-control)",
+        lg: "var(--radius-card)",
+        md: "var(--radius-control)",
+        sm: "calc(var(--radius-control) - 6px)",
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        float: "var(--shadow-float)",
+        nav: "var(--shadow-nav)",
+      },
+      maxWidth: { container: "var(--container-max)" },
+      spacing: { gutter: "var(--page-gutter)", section: "var(--section-space)", control: "var(--control-height)" },
+      keyframes: {
+        "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
+        "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
       },
       animation: {
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up': 'accordion-up 0.2s ease-out'
-      }
-    }
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
+      },
+    },
   },
   plugins: [require("tailwindcss-animate")],
 };

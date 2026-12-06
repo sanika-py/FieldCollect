@@ -1,0 +1,41 @@
+import { cn } from "@/lib/utils";
+
+const TONES = {
+  verified: { chip: "bg-lime-soft text-ink", dot: "bg-lime" },
+  proceed: { chip: "bg-lime text-ink", dot: null },
+  attention: { chip: "bg-surface-soft text-ink", dot: "bg-orange" },
+  blocking: { chip: "bg-ink text-white", dot: null },
+  neutral: { chip: "bg-surface-soft text-ink", dot: "bg-mute" },
+};
+
+export const STATUS_MAP = {
+  VERIFIED: { label: "Verified", tone: "verified" },
+  PENDING_CONFIRMATION: { label: "Pending confirmation", tone: "attention" },
+  STALE_DATA: { label: "Stale data", tone: "attention" },
+  MANUAL_REVIEW: { label: "Manual review", tone: "attention" },
+  MISMATCH: { label: "Mismatch", tone: "blocking" },
+  DUPLICATE: { label: "Duplicate", tone: "blocking" },
+  FAILED: { label: "Failed", tone: "blocking" },
+  UNVERIFIED: { label: "Unverified", tone: "neutral" },
+  PROCEED: { label: "Proceed", tone: "proceed" },
+  HOLD: { label: "Hold", tone: "blocking" },
+  REVIEW: { label: "Review", tone: "blocking" },
+  INVESTIGATE: { label: "Investigate", tone: "blocking" },
+  WAIT: { label: "Wait", tone: "attention" },
+  REFRESH_DATA: { label: "Refresh data", tone: "attention" },
+  INSUFFICIENT_EVIDENCE: { label: "Insufficient evidence", tone: "neutral" },
+};
+
+export const StatusChip = ({ status, className }) => {
+  const entry = STATUS_MAP[status] || { label: status, tone: "neutral" };
+  const tone = TONES[entry.tone];
+  return (
+    <span
+      data-testid={`status-chip-${String(status).toLowerCase().replace(/_/g, "-")}`}
+      className={cn("inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-label font-medium", tone.chip, className)}
+    >
+      {tone.dot && <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", tone.dot)} />}
+      {entry.label}
+    </span>
+  );
+};
