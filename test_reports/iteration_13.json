@@ -1,0 +1,33 @@
+{
+  "summary": "Step 10 retest of the iteration_12 fixes, frontend only plus admin API 403 checks. 6 of 7 fixes pass. Fix 7 (placeholder colour) is not working: input and textarea placeholders that have no explicit class still render as #9ca3af. Pass: (1) The verification error after a successful run now shows alone; the summary count is 0, and a later successful run clears the error. (2) In ConfirmDialog, focus opens on confirm-dialog-cancel-button inside the dialog. After Escape and after Go back, focus returns to the trigger: exception-resolve-submit on /reconciliation/33d94ed6, and decision-submit on the BRW-002 reject form. No decision was confirmed. (3) A past follow-up (2026-11-01 10:00) shows 'Choose a follow-up date and time that is not in the past', saves nothing and returns 422. A future follow-up (2026-12-10 11:00) shows 'Case updated.'; the header and DB value are 2026-12-10T05:30Z. (4) Admin visiting /cases, /cases/f9571f3b and /recommendations is redirected to /dashboard. As admin, GET /api/v1/cases, GET /api/v1/recommendations, GET /cases/{id}, POST /recommendations/{id}/approve and POST /cases/{id}/follow-up all return 403 FORBIDDEN. Admin dashboard, borrowers, reconciliation, audit and admin pages load, and the admin nav has no Cases or Next steps. (5) With the INSUFFICIENT_EVIDENCE filter: 'No recommendation matches this filter.' and a Clear filter button, which restores 6 cards and resets the filter. (6) The Admin page says 'Planned for a later step.' Regression: agent keyboard login (type, Tab, type, Enter) lands on /borrowers. Agent sees 6 cases and 3 recommendations with 0 approve/reject/override buttons, and no close or assign controls on case detail. Manager sees 3 approve and 3 override buttons. scrollWidth equals innerWidth at 1280 and 390 on cases, recommendations, case detail and verification for agent and manager. The only console warnings are the PostHog bot-UA notice, which comes from the platform, not the app.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "timestamps (carried over)", "issue": "Exception history still shows 'opened 06 Dec 2026, 21:52 IST' from the wall clock, while the demo clock is 2026-12-05T10:00Z. This was not part of this fix list."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Exception resolve form, case escalate reason, activity outcome/amount", "issues": ["Fix 7 is not effective. The computed ::placeholder colour is still rgb(156,163,175) (#9ca3af, 2.54:1) on exception-resolve-note, exception-resolve-evidence and case-escalate-reason. Login, which sets the class placeholder:text-mute explicitly, correctly shows rgb(107,107,107). RCA: index.css adds `::placeholder { color: var(--color-text-muted) }` in @layer base. Tailwind preflight's `input::placeholder, textarea::placeholder { color: #9ca3af }` is more specific (0,0,2 vs 0,0,1), so preflight wins. Fix: change the selector to `input::placeholder, textarea::placeholder`, or add `placeholder:text-mute` to the FIELD class strings in ResolveForm, ActivityForm and CaseControls."]},
+      {"screen": "Case detail follow-up", "issues": ["The follow-up datetime input is empty on load, even though the case has a follow-up (the header shows 10 Dec 2026, 11:00 IST). Consider prefilling the current value. Native datetime-local picker (carried over)."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/step10_retest_manager.py", "/app/tests/step10_retest_roles.py"],
+  "action_items": [
+    "Make the placeholder colour fix take effect: raise specificity in index.css (input::placeholder, textarea::placeholder) or add placeholder:text-mute to the field classes, then confirm the computed colour is rgb(107,107,107) on exception-resolve-note.",
+    "Optional: prefill case-follow-up-input with the current next_follow_up_at in local time.",
+    "Carried over: use the demo clock for exception opened, verification checked_at and audit timestamps."
+  ],
+  "critical_code_review_comments": [
+    "ConfirmDialog captures the opener in useEffect after open. It works here because the Radix portal content mounts after that effect. A more robust approach is to capture document.activeElement in the parent before setting open, or to use onOpenAutoFocus.",
+    "Backend _not_past compares naive datetimes as UTC against the demo clock. This is correct, and create_case and update_case(CASE_FOLLOW_UP_SET) both call it."
+  ],
+  "updated_files": ["/app/tests/step10_retest_manager.py", "/app/tests/step10_retest_roles.py"],
+  "success_rate": {"backend": "n/a (admin 403 checks 5/5 pass)", "frontend": "~94% (fixes 6/7; all regression checks pass)"},
+  "seed_data_creation": "None. Live data changes: case f9571f3b (BRW-001) next_follow_up_at changed from 2026-12-06T10:00Z to 2026-12-10T05:30Z (11:00 IST). Two verification runs on BRW-001 succeeded and created VERIFY audit rows; one run was intercepted with a 500 and never reached the backend. One 422 follow-up attempt and 5 admin 403 API calls were made; no changes. LOGIN_SUCCESS audit rows were added. No decisions, resolves, activities or exception changes (recommendation_decisions = 0, 4 exceptions still OPEN).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "IDs: case f9571f3b-6e1a-5d0e-8a3f-79a0cebb1e27 (BRW-001), exception 33d94ed6-d35c-4445-a85f-8d8daa461385 (OPEN), BRW-002 rec 7dcbef90-b510-466e-b4c3-618d1a1d3e81. Scripts read SEED_PASSWORD_* from backend/.env and run via exec in browser_automation. Remaining check: the placeholder colour, using getComputedStyle(el,'::placeholder').color."
+}
