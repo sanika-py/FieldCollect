@@ -29,7 +29,7 @@ export const RecommendationCard = ({ rec, compact = false, inCase = false }) => 
           <h2 className="text-h3 text-ink">{rec.borrower_name}</h2>
           <p className="text-label text-mute">{rec.borrower_ref} · {rec.loan_ref} · {rec.dpd} days past due · overdue {formatPaise(rec.overdue_paise || 0)}</p>
         </div>
-        <div className="text-right">
+        <div className="sm:text-right">
           <span data-testid={REC.action(rec.id)}><StatusChip status={rec.effective_action} /></span>
           <p className="mt-1 text-label text-mute">{rec.label}{rec.approval_state === "OVERRIDDEN" && ` (rule said ${rec.action.toLowerCase().replace(/_/g, " ")})`}</p>
         </div>

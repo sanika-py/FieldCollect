@@ -104,13 +104,13 @@ async def audit_list(db, actor: Actor, event_type: Optional[str], entity_type: O
         flt["event_type"] = event_type
     if entity_type:
         flt["entity_type"] = entity_type
+    names = {u["id"]: u["full_name"] for u in await repo.find("users", limit=200, projection={"_id": 0, "id": 1, "full_name": 1})}
     if actor_id:
-        flt["actor.user_id"] = actor_id
+        flt["actor.user_id"] = actor_id if actor_id in names else {"$nin": list(names)}
     if date_from or date_to:
         flt["at"] = {**({"$gte": date_from} if date_from else {}), **({"$lt": date_to} if date_to else {})}
     total = await repo.count("audit_logs", flt)
     rows = await repo.find("audit_logs", flt, sort=[("at", -1), ("id", 1)], skip=skip, limit=limit)
-    names = {u["id"]: u["full_name"] for u in await repo.find("users", limit=200, projection={"_id": 0, "id": 1, "full_name": 1})}
     def clean(r: dict) -> dict:
         uid, own = r["actor"].get("user_id"), r["actor"].get("user_id") in names
         after = {k: v for k, v in (r.get("after") or {}).items() if k != "requested_from_organization" or v == actor.organization_id} if r.get("after") else r.get("after")

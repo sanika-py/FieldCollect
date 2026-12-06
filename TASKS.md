@@ -27,9 +27,9 @@
 | T8.1 | Rule engine and precedence | P0 | VERIFIED | 12 | T7.1 |
 | T8.2 | Cases, activities, follow-ups, approval | P1 | VERIFIED | 15 | T8.1 |
 | T8.3 | Recommendation and case UI | P1 | VERIFIED | 8 | T8.1 |
-| T9.1 | Dashboard from real queries | P1 | NOT STARTED | 12 | T8.1 |
-| T9.2 | Loading, empty, error states | P1 | NOT STARTED | 10 | T9.1 |
-| T9.3 | Responsive pass at 4 breakpoints | P1 | NOT STARTED | 13 | T9.1 |
+| T9.1 | Dashboard from real queries | P1 | VERIFIED | 12 | T8.1 |
+| T9.2 | Loading, empty, error states | P1 | VERIFIED | 10 | T9.1 |
+| T9.3 | Responsive pass at 4 breakpoints | P1 | VERIFIED | 13 | T9.1 |
 | T10.1 | Backend tests A-J | P0 | NOT STARTED | 10 | T8.1 |
 | T10.2 | RBAC, tenant and security checks | P0 | NOT STARTED | 8 | T4.2 |
 | T10.3 | Browser run, console check | P1 | NOT STARTED | 7 | T9.3 |
@@ -87,4 +87,4 @@ None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 All 35.
 
 ## Next Action
-Step 8 done and verified (iteration_7.json, iteration_8.json). Waiting for the Step 9 prompt; Checkpoint 3 follows Step 9.
+Step 9 done and verified (iteration_9.json, iteration_10.json, iteration_11.json). CHECKPOINT 3 reached: waiting for the user's approval before Step 10.

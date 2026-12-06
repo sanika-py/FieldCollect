@@ -91,6 +91,8 @@ def test_dashboard_roles_tenancy_and_audit_filters(run_db, monkeypatch):
             assert (await m.get(f"{BASE}/audit", params={"limit": 101})).status_code == 422
             assert (await b.get(f"{BASE}/audit", params={"event_type": "RECOMMEND"})).json()["total"] == 0
             own_b = {u["id"] for u in (await b.get(f"{BASE}/audit/filters")).json()["actors"]} | {"system"}
+            foreign = (await b.get(f"{BASE}/audit", params={"actor_id": mgr})).json()["total"]
+            assert foreign == (await b.get(f"{BASE}/audit", params={"actor_id": "system"})).json()["total"]
             assert all(i["actor_id"] in own_b for i in (await b.get(f"{BASE}/audit", params={"limit": 100})).json()["items"])
             assert (await m.get(f"{BASE}/audit", params={"event_type": {"$ne": "x"}})).status_code in (200, 422)
     run_db(body)

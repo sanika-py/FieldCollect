@@ -1,0 +1,49 @@
+{
+  "summary": "Step 9 final retest through the public URL. All 5 fixes (a-e) are confirmed working. BACKEND: the new test_step9c_final_live.py passed 13/13. The regression files test_step9b_live_retest.py and test_step9_live_dashboard_audit.py passed 16/16, and the isolated test_admin_reset.py (fc_test_* DB) passed 6/6, including the new SYSTEM-actor assertion. GET /auth/session signed out returns 200 {user:null}; with a garbage cookie it also returns 200 {user:null}. GET /auth/me signed out still returns 401. Each of the 4 users signs in, and session and me agree on id, role and email. Logout sets the session to null and /me to 401. The agent gets 403 on /audit and /dashboard/summary. Org B audit (all pages, 106 rows): every actor_id is Demo Manager B or 'system' (name System, role SYSTEM). The org-A admin id 5e2b14fd and the org-A organization id appear nowhere in the payload. Org A audit shows the real names Demo Manager A, Agent A and Admin A. BROWSER: Console on /login signed out, and on /dashboard as manager and admin at 1280 and 390, shows zero app errors and zero app warnings: no recharts width(-1), no 401, no duplicate keys. The only console line is the platform-injected PostHog 'user agent looks like a bot' warning, which fires only for the headless test browser. The sweep over 8 manager screens and 5 agent screens is clean. Y-axis label 'Payment volume (\u20b9)' has text-anchor middle and its bounding box sits fully inside the SVG at 1280 (svg 525.7-781.7, label 573.7-687.7) and at 390 (label 1006-1120 inside 958-1214). The screenshot shows the full text with \u20b9. Escalate flow on BRW-001 case f9571f3b: the agent escalated it ('Case updated.', status escalated, no reopen or close for the agent). The manager sees Reopen case and Close case (no Escalate). Clicking Reopen case gives status open and 'Case updated.', which persists after reload. Audit UI as manager.b: system rows read 'by System (system, stage admin)', with no 'unknown', no 'Admin A' and no requested_from_organization in the details. Auth UI: sign out goes to /login; signed out, /cases, /dashboard, /audit and /borrowers go to /login. Wrong password shows 'Email or password is incorrect.' Agent /dashboard, /audit and /reconciliation go to /borrowers. Landing pages: admin and manager.b go to /dashboard, agent goes to /borrowers. scrollWidth equals the viewport width for dashboard, audit, cases and recommendations at 390, 768, 1280 and 1440.",
+  "data_changes_made_by_this_run": [
+    "Case f9571f3b-6e1a-5d0e-8a3f-79a0cebb1e27 (BRW-001): the agent escalated it with the reason 'TEST_ borrower disputes the EMI amount, needs manager review', and then the manager reopened it with the UI Reopen case button. It is now OPEN; the follow-up is unchanged (06 Dec 15:30 IST). One ESCALATION_REQUEST activity, plus the escalate and status audit rows, remain (append-only).",
+    "Audit rows from the test logins and logouts (LOGIN/LOGOUT for manager, agent, admin and manager.b), and failed-login audit rows for the unknown emails ghost9@demo.fieldcollect and ghost7@demo.fieldcollect (1 attempt each, which also adds rows to login_attempts; no demo account was locked).",
+    "No other writes. I did not run a seed reset or change any app code."
+  ],
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/v1/audit?actor_id=<foreign id>", "issue": "The actor_id filter still matches the raw stored actor.user_id. As org B, actor_id=5e2b14fd (the org-A admin) returns total 18 (rows shown as 'system'), so the redaction can be probed and an org-A id can be confirmed. Also actor_id=system returns only 2, while the UI shows about 20 rows as System, so the filter and the display disagree. Fix: in audit_list, when actor_id is not a user of the caller's org, treat it as 'system' (match actor.user_id not in the org's user ids), or reject it."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Audit filters", "issues": ["The From and To filters use the browser's native date input (mm/dd/yyyy), not the shadcn calendar. It is consistent but differs from the design system (carried over)."]},
+      {"screen": "Dashboard chart", "issues": ["The range label reads '21 Sept 2026' while the ticks read '21 Sep' (en-GB month style). Cosmetic."]},
+      {"screen": "Recommendations at 390", "issues": ["The action chip is still centred on its own line while the reason text is left-aligned (carried over from iteration 10)."]}
+    ]
+  },
+  "control_checklist_changes_since_iteration_10": {
+    "Dashboard: Volume chart legend, axis labels, range label": "FAIL -> PASS (Y label fully inside the SVG at 1280 and 390, with \u20b9 visible; no width(-1) warning)",
+    "Cases: activity, follow-up, assign, close/reopen, escalate": "PASS with gap -> PASS (ESCALATED now shows Reopen case and Close case for the manager; reopen works with 'Case updated.'). The one remaining caveat: Assign submit can't be exercised in the UI because org A has 1 agent.",
+    "Login: inputs, Sign in, error on wrong password": "PASS (wrong password re-run: 'Email or password is incorrect.'; /login load now has no 401 console errors)",
+    "Audit: filters, Clear, details toggle, Show more, states": "PASS (system actor shows 'System'; details have no foreign requested_from_organization)",
+    "A11y: no horizontal scroll at 390/768/1280/1440": "PASS (dashboard, audit, cases, recommendations at all 4 widths)",
+    "All other lines": "unchanged PASS from iteration 10 (shell, borrowers, verification, reconciliation, recommendations, focus ring, contrast); not re-exercised in depth except the console sweep"
+  },
+  "control_checklist_final_totals": "33 of 33 lines PASS. Caveat: case Assign submit is not verifiable in the UI with a single org-A agent.",
+  "screenshots_dir": "/app/test_reports/step9_final_screens/",
+  "screenshots": ["dashboard_390.jpeg", "dashboard_1280.jpeg", "audit_390.jpeg", "audit_1280.jpeg", "recommendations_390.jpeg", "recommendations_1280.jpeg", "cases_390.jpeg", "cases_1280.jpeg", "case_detail_390.jpeg", "case_detail_1280.jpeg", "borrowers_390.jpeg", "borrowers_1280.jpeg", "chart_390.jpeg (extra)", "chart_1280.jpeg (extra)"],
+  "test_report_links": ["/app/backend/tests/test_step9c_final_live.py", "/app/backend/tests/test_step9b_live_retest.py", "/app/backend/tests/test_step9_live_dashboard_audit.py", "/app/backend/tests/test_admin_reset.py", "/app/test_reports/pytest/step9c_final.xml"],
+  "action_items": [
+    "Optional: make the audit actor_id filter consistent with the redaction (a foreign id must not match rows; 'system' should match all redacted rows)."
+  ],
+  "critical_code_review_comments": [
+    "services/dashboard.py audit_list: the redaction is applied on output only; the actor_id filter is applied to the raw data (see the minor issue). The names map is limited to 200 users, so an org with more than 200 users would show real users as System.",
+    "CaseControls: Reopen and Close show for any non-OPEN or non-CLOSED status; fine for the current 3 statuses, but any future status will get both buttons automatically.",
+    "The 'Failed to load resource 401' console line still appears after a wrong-password submit (the browser logs the 401 from POST /auth/login). That is expected and not on page load."
+  ],
+  "updated_files": ["/app/backend/tests/test_step9c_final_live.py"],
+  "success_rate": {"backend": "100% (35/35 across 4 files)", "frontend": "100% of requested checks"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Case f9571f3b is BRW-001 (OPEN after escalate and reopen). The browser_automation page.screenshot saves into /root/.emergent/automation_output/<run>/ with a double .jpeg extension, so copy the files into test_reports afterwards; locator.screenshot writes directly. Ignore the PostHog bot warning (platform script in public/index.html). test_admin_reset.py uses the isolated fc_test_* DB and is safe to run."
+}
