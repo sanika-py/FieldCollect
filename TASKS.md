@@ -30,19 +30,19 @@
 | T9.1 | Dashboard from real queries | P1 | VERIFIED | 12 | T8.1 |
 | T9.2 | Loading, empty, error states | P1 | VERIFIED | 10 | T9.1 |
 | T9.3 | Responsive pass at 4 breakpoints | P1 | VERIFIED | 13 | T9.1 |
-| T10.1 | Backend tests A-J | P0 | NOT STARTED | 10 | T8.1 |
-| T10.2 | RBAC, tenant and security checks | P0 | NOT STARTED | 8 | T4.2 |
-| T10.3 | Browser run, console check | P1 | NOT STARTED | 7 | T9.3 |
+| T10.1 | Backend tests A-J | P0 | IN PROGRESS | 10 | T8.1 |
+| T10.2 | RBAC, tenant and security checks | P0 | IN PROGRESS | 8 | T4.2 |
+| T10.3 | Browser run, console check | P1 | IN PROGRESS | 7 | T9.3 |
 | T11.1 | Prod config, secrets, seed | P0 | NOT STARTED | 8 | T10.3 |
 | T11.2 | Deploy and live check | P0 | NOT STARTED | 12 | T11.1 |
 | T12.1 | Run 3 scenarios live | P0 | NOT STARTED | 5 | T11.2 |
 | T12.2 | Final docs, handover report | P1 | NOT STARTED | 5 | T12.1 |
 
 ## Status Definitions
-NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later step), VERIFIED (acceptance passed), DEFERRED
+NOT STARTED, IN PROGRESS, BLOCKED, VERIFIED (acceptance test actually passed), DEFERRED. (PARTIAL is no longer used.)
 
 ## Current Progress
-22 of 35 tasks verified (T1.1-T1.3, T2.1-T2.3, T3.1-T3.3, T4.1-T4.3, T5.1-T5.3, T6.1-T6.4, T7.1-T7.3). Time tracking dropped at the user's request.
+28 of 35 tasks verified (T1.1-T9.3). T10.1-T10.3 IN PROGRESS (work and test reports iteration_12/13 exist in the repo but Step 10 was never closed; one open defect: input/textarea placeholders without an explicit class render #9ca3af, iteration_13). T11-T12 NOT STARTED. Time tracking dropped at the user's request.
 
 ## Completed Tasks
 - T1.1-T1.3 (Step 1): stack, DB, money type, deploy options, brain.md and TASKS.md recorded.
@@ -84,7 +84,15 @@ NOT STARTED, IN PROGRESS, BLOCKED, PARTIAL (part tested, part waiting on a later
 None. Auth: custom JWT per the Build Book (D-004), built and tested in Step 4.
 
 ## Remaining Tasks
-All 35.
+T10.1-T10.3 (finish and close Step 10), T11.1-T11.2, T12.1-T12.2.
+
+## Post-import re-verification (Checkpoint 2 items, run after the GitHub import)
+- Environment: the import had no backend/.env or frontend/.env and an empty database. With the user's approval both files were recreated (platform defaults for MONGO_URL, DB_NAME, CORS_ORIGINS, REACT_APP_BACKEND_URL; FRESHNESS_HOURS=24, DEMO_MODE=true, COOKIE_SECURE=true; new random JWT_SECRET and SEED_PASSWORD_*). New demo passwords are only in memory/test_credentials.md. The synthetic seed was loaded into the empty database (counts identical to brain.md) and primed with scripts/prime_demo.sh.
+- CP2-1 borrower overall status: VERIFIED. Live before any run: all 6 Org A borrowers UNVERIFIED, BRW-005 never_run 2 reason PAYMENTS_NOT_VERIFIED; one of two BRW-005 payments run: DUPLICATE with never_run 1; primed: 001-003 VERIFIED, 004 PENDING_CONFIRMATION, 005 DUPLICATE, 006 STALE_DATA. tests/test_verification_overall.py 15 passed.
+- CP2-2 Verification page states: VERIFIED in a real browser (manager): success shows Overall Verified 1 of 1; injected 500 shows "Payments could not be loaded." + Try again with no table or chip; Try again after recovery loads the payments; dashboard shows its loading text. No console errors except the injected 500.
+- CP2-3 safe backend tests: VERIFIED. Isolated suite: 170 passed, 138 skipped (all *_live files), 7 warnings, 105.77 s. Live database fingerprint of 20 collections identical before and after; no fc_test_* database left behind.
+- CP2-4 background import: VERIFIED for graceful restart (second server on port 8002, throwaway database fc_durability, dropped afterwards): job QUEUED -> DONE, still DONE after restart, same key replayed (replayed true, same job id), payment rows 8 -> 10 and unchanged by the replay. Hard-kill mid-import not repeated; the earlier measured limitation B-022 still applies.
+- Auth and roles (live): all 4 demo users log in; wrong password 401 INVALID_CREDENTIALS; no cookie 401; agent sees BRW-001..003 only and gets 404 on BRW-005; Org B sees only BRW-B01 and gets 404 on an Org A borrower; agent and manager seed reset 403; agent reconciliation run 403; admin cases 403; /auth/me has no password fields.
 
 ## Next Action
-Step 9 done and verified (iteration_9.json, iteration_10.json, iteration_11.json). CHECKPOINT 3 reached: waiting for the user's approval before Step 10.
+Checkpoint 2 items re-verified after import. Steps 7-9 done and verified (iteration_6 to iteration_11). CHECKPOINT 3 reached; Step 10 was started (iteration_12, iteration_13) but never closed. Waiting for the user's decision on Checkpoint 3 and Step 10; no new step is started.
