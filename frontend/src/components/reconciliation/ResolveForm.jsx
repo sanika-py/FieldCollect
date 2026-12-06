@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { PillButton } from "@/components/common/PillButton";
 import { EXC } from "@/constants/testIds";
 import { errorMessage, useResolve } from "@/hooks/useExceptions";
@@ -10,13 +11,15 @@ export const ResolveForm = ({ exception }) => {
   const [note, setNote] = useState("");
   const [evidence, setEvidence] = useState("");
   const [problem, setProblem] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const send = () => resolve.mutate({ resolution_note: note.trim(), evidence_refs: evidence.split("\n").map((r) => r.trim()).filter(Boolean) }, { onSettled: () => setConfirming(false) });
   const submit = (e) => {
     e.preventDefault();
     const refs = evidence.split("\n").map((r) => r.trim()).filter(Boolean);
     if (note.trim().length < 5) return setProblem("Write a resolution note of at least 5 characters.");
     if (refs.length === 0) return setProblem("Add at least one evidence reference, one per line.");
     setProblem("");
-    resolve.mutate({ resolution_note: note.trim(), evidence_refs: refs });
+    setConfirming(true);
   };
   const shown = problem || (resolve.isError ? errorMessage(resolve.error, "The exception could not be resolved.") : "");
   return (
@@ -31,7 +34,8 @@ export const ResolveForm = ({ exception }) => {
         <textarea data-testid={EXC.resolveEvidence} value={evidence} onChange={(e) => setEvidence(e.target.value)} rows={3} className={FIELD} placeholder="e.g. LED-345001 or bank statement 04 Dec, page 2" />
       </label>
       {shown && <p data-testid={EXC.resolveError} role="alert" className="text-small text-ink">{shown}</p>}
-      <PillButton data-testid={EXC.resolveSubmit} type="submit" disabled={resolve.isPending}>{resolve.isPending ? "Resolving…" : "Resolve exception"}</PillButton>
+      <PillButton data-testid={EXC.resolveSubmit} type="submit" disabled={resolve.isPending}>{resolve.isPending ? "Resolving…" : "Review and resolve"}</PillButton>
+      <ConfirmDialog open={confirming} pending={resolve.isPending} title="Resolve this exception?" description="The note and evidence are recorded in the audit trail and the exception is closed." confirmLabel="Yes, resolve" onConfirm={send} onCancel={() => setConfirming(false)} />
     </form>
   );
 };

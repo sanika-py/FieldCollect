@@ -42,6 +42,8 @@ export const CASE = {
   activityAmount: 'activity-amount',
   activityDate: 'activity-date',
   activitySubmit: 'activity-submit',
+  activitySaved: 'activity-saved',
+  actionSaved: 'case-action-saved',
   activityError: 'activity-error',
   activityList: 'activity-list',
   activity: (id) => `activity-${id}`,

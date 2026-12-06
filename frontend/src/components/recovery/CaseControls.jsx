@@ -39,6 +39,7 @@ export const CaseControls = ({ c, manager }) => {
           <PillButton data-testid={CASE.escalate} variant="secondary" disabled={act.isPending} onClick={() => (reason.trim().length < 10 ? setProblem("Write a reason of at least 10 characters.") : send("escalate", { reason: reason.trim() }))}>Escalate</PillButton>
         </div>
       )}
+      {act.isSuccess && !shown && <p data-testid={CASE.actionSaved} role="status" className="text-small text-ink">Case updated.</p>}
       {shown && <p data-testid={CASE.actionError} role="alert" className="text-small text-ink">{shown}</p>}
     </div>
   );

@@ -38,6 +38,7 @@ export const ActivityForm = ({ caseId }) => {
       )}
       {(type === "CALL" || type === "VISIT") && <label className="flex flex-col gap-1 text-label text-mute">Outcome<input data-testid={CASE.activityOutcome} value={outcome} onChange={(e) => setOutcome(e.target.value)} maxLength={200} className={FIELD} placeholder="e.g. Spoke to borrower" /></label>}
       <label className="flex flex-col gap-1 text-label text-mute">Note<textarea data-testid={CASE.activityNote} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={2000} className={FIELD} /></label>
+      {act.isSuccess && !shown && <p data-testid={CASE.activitySaved} role="status" className="text-small text-ink">Saved to the case.</p>}
       {shown && <p data-testid={CASE.activityError} role="alert" className="text-small text-ink">{shown}</p>}
       <PillButton data-testid={CASE.activitySubmit} type="submit" disabled={act.isPending}>{act.isPending ? "Saving…" : "Save activity"}</PillButton>
     </form>
